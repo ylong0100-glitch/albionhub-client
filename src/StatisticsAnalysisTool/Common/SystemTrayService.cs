@@ -15,7 +15,7 @@ namespace StatisticsAnalysisTool.Common;
 
 public sealed class SystemTrayService : IDisposable
 {
-    private const string ApplicationName = "Statistics Analysis Tool";
+    private const string ApplicationName = "AlbionHub Client";
 
     private readonly Window _window;
     private readonly MainWindowViewModel _mainWindowViewModel;

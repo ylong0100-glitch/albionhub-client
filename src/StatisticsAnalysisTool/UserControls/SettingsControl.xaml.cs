@@ -121,7 +121,8 @@ public partial class SettingsControl
 
     private async void CheckForUpdate_Click(object sender, RoutedEventArgs e)
     {
-        await AutoUpdateController.CheckForUpdatesAsync();
+        // AlbionHub: versions come from albionhub.cn, not from upstream SAT
+        await AlbionHub.AlbionHubModule.CheckForUpdateAsync();
     }
 
     private void ResetPlayerSelectionWithSameNameInDb_Click(object sender, RoutedEventArgs e)

@@ -6,11 +6,12 @@
         xmlns:fa="clr-namespace:StatisticsAnalysisTool.Common.Controls"
         xmlns:networkModel="clr-namespace:StatisticsAnalysisTool.Models.NetworkModel"
         xmlns:userControls="clr-namespace:StatisticsAnalysisTool.UserControls"
+        xmlns:albionHub="clr-namespace:StatisticsAnalysisTool.AlbionHub"
         xmlns:viewModels="clr-namespace:StatisticsAnalysisTool.ViewModels"
         xmlns:glob="clr-namespace:System.Globalization;assembly=System.Runtime"
         mc:Ignorable="d"
         d:DesignHeight="850" d:DesignWidth="1150"
-        Title="AlbionOnline - StatisticsAnalysisTool"
+        Title="AlbionHub Client - Statistics Analysis Tool"
         Closing="MainWindow_OnClosing"
         d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel}"
         Style="{StaticResource MainWindowStyle}">
@@ -209,6 +210,11 @@
             <TabItem Visibility="{Binding DashboardTabVisibility, Mode=OneWay}" Header="{Binding Translation.Dashboard, FallbackValue=DASHBOARD}" Tag="pack://application:,,,/Assets/Navigation/dashboard.png">
                 <Grid Style="{StaticResource TabItemGridStyle}">
                     <userControls:DashboardControl DataContext="{Binding RelativeSource={RelativeSource AncestorType=Window}, Path=DataContext}" />
+                </Grid>
+            </TabItem>
+            <TabItem Header="AlbionHub" Tag="pack://application:,,,/Assets/Navigation/albionhub.png">
+                <Grid Style="{StaticResource TabItemGridStyle}">
+                    <albionHub:AlbionHubControl />
                 </Grid>
             </TabItem>
             <TabItem Visibility="{Binding ItemSearchTabVisibility, Mode=OneWay}" Header="{Binding Translation.ItemSearch, FallbackValue=ITEM__SEARCH}" Tag="pack://application:,,,/Assets/Navigation/magnifying-glass.png">

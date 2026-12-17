@@ -243,6 +243,8 @@ public partial class App
             _mainWindowViewModel,
             _trackingController);
         ServiceLocator.Register<ServerUserDataCoordinator>(_serverUserDataCoordinator);
+
+        AlbionHub.AlbionHubModule.Start(_trackingController);
     }
 
     private static void CurrentDomain_UnhandledException(object sender, UnhandledExceptionEventArgs e)
@@ -343,6 +345,7 @@ public partial class App
             ServiceLocator.Resolve<SatNotificationManager>().StopShowingNotifications();
             AutoUpdateController.Dispose();
             _trackingController.PrepareForShutdown();
+            AlbionHub.AlbionHubModule.Stop();
             CriticalData.Save();
 
             if (!BackupController.ExistBackupOnSettingConditions())
@@ -368,6 +371,7 @@ public partial class App
             ServiceLocator.Resolve<SatNotificationManager>().StopShowingNotifications();
             AutoUpdateController.Dispose();
             _trackingController.PrepareForShutdown();
+            AlbionHub.AlbionHubModule.Stop();
             CriticalData.Save();
 
             if (!BackupController.ExistBackupOnSettingConditions())

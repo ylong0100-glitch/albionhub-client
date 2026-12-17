@@ -31,6 +31,12 @@ public sealed class ReceiverBuilder
         AddHandler(handler);
     }
 
+    /// <summary>AlbionHub: an observer that sees every packet next to the handlers.</summary>
+    public void AddObserver(IPacketObserver observer)
+    {
+        _parser.AddObserver(observer);
+    }
+
     public IPhotonReceiver Build()
     {
         return _parser;

@@ -31,6 +31,9 @@ public class TradeController
     private readonly SemaphoreSlim _tradeCollectionLock = new(1, 1);
     private int _tradeCounter;
 
+    /// <summary>AlbionHub: trades that were really added (mails, direct buys and sells …), not the ones loaded from the file.</summary>
+    public event Action<IReadOnlyList<Trade>> TradesAdded;
+
     public TradeController(TrackingController trackingController, MainWindowViewModel mainWindowViewModel)
     {
         _trackingController = trackingController;
@@ -89,6 +92,15 @@ public class TradeController
         if (addedTrades.Count == 0)
         {
             return addedTrades;
+        }
+
+        try
+        {
+            TradesAdded?.Invoke(addedTrades);
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "AlbionHub trade listener failed");
         }
 
         if (_mainWindowViewModel?.TradeMonitoringBindings != null)

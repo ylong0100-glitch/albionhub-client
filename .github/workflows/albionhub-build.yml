@@ -1,0 +1,104 @@
+name: "AlbionHub Client: build and release"
+
+# Builds every push to the albionhub branch (artifact only) and publishes a GitHub release for tags ah-vX.Y.Z.
+# Upstream SAT's own workflows stay untouched; they only run for its v* tags and main branch.
+on:
+  push:
+    branches: [albionhub]
+    tags: ["ah-v*"]
+  pull_request:
+    branches: [albionhub]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build, test, package
+    runs-on: windows-latest
+    env:
+      Project_File_Path: src\StatisticsAnalysisTool\StatisticsAnalysisTool.csproj
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 10.0.x
+          global-json-file: src/global.json
+
+      - name: Version
+        id: v
+        shell: pwsh
+        run: |
+          $module = (Select-String -Path src\StatisticsAnalysisTool\AlbionHub\AlbionHubApi.cs -Pattern 'ModuleVersion = "([^"]+)"').Matches[0].Groups[1].Value
+          $ref = "${{ github.ref_name }}"
+          if ("${{ github.ref_type }}" -eq "tag") {
+            $version = $ref.Substring(4)
+            if ($version -ne $module) { throw "Tag $ref does not match AlbionHubApi.ModuleVersion $module" }
+          } else {
+            $version = "$module-dev.${{ github.run_number }}"
+          }
+          $parts = $module.Split("."); while ($parts.Count -lt 4) { $parts += "0" }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "info=$([string]::Join('.', $parts[0..3]))" >> $env:GITHUB_OUTPUT
+
+      - name: Unit tests
+        run: dotnet test src\StatisticsAnalysisTool.UnitTests\StatisticsAnalysisTool.UnitTests.csproj -c Release -p:Platform=x64
+
+      - name: Publish
+        shell: pwsh
+        run: |
+          dotnet publish $env:Project_File_Path `
+            -c Release `
+            -p:Platform=x64 `
+            -p:PublishDir=bin\Release\publish\ `
+            -p:PublishProtocol=FileSystem `
+            -p:TargetFramework=net10.0-windows10.0.19041.0 `
+            -p:RuntimeIdentifier=win-x64 `
+            -p:SelfContained=false `
+            -p:PublishSingleFile=true `
+            -p:PublishReadyToRun=false `
+            -p:LocalInstallerBuild=true
+
+      - name: Zip
+        shell: pwsh
+        run: Compress-Archive -Path src\StatisticsAnalysisTool\bin\Release\publish\* -DestinationPath "AlbionHub-Client-v${{ steps.v.outputs.version }}-windows-x64.zip"
+
+      - name: Installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.2.5
+        with:
+          path: .github/installers/albionhub-installer.iss
+          options: /DMyAppVersion=${{ steps.v.outputs.version }} /DMyAppVersionInfo=${{ steps.v.outputs.info }}
+
+      - name: Checksums
+        shell: pwsh
+        run: |
+          Get-ChildItem AlbionHub-Client-v*.zip, AlbionHub-Client-v*.exe |
+            ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } |
+            Out-File SHA256SUMS.txt -Encoding ascii
+          Get-Content SHA256SUMS.txt
+
+      - name: Keep the build
+        uses: actions/upload-artifact@v4
+        with:
+          name: AlbionHub-Client-v${{ steps.v.outputs.version }}
+          path: |
+            AlbionHub-Client-v*.zip
+            AlbionHub-Client-v*.exe
+            SHA256SUMS.txt
+
+      - name: Release
+        if: github.ref_type == 'tag'
+        uses: softprops/action-gh-release@v2
+        with:
+          name: AlbionHub Client ${{ steps.v.outputs.version }}
+          body_path: docs/albionhub/release-notes.md
+          files: |
+            AlbionHub-Client-v${{ steps.v.outputs.version }}-windows-x64.zip
+            AlbionHub-Client-v${{ steps.v.outputs.version }}-windows-x64.exe
+            SHA256SUMS.txt

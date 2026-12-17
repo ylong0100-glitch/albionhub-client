@@ -1,0 +1,81 @@
+using StatisticsAnalysisTool.Localization;
+using System.Collections.Generic;
+using System.Globalization;
+
+namespace StatisticsAnalysisTool.AlbionHub;
+
+/// <summary>
+/// The AlbionHub page's words: from SAT's localization file when it has the key (zh-CN, en-US …), else built in here
+/// (Chinese when Windows or the chosen language is Chinese, English otherwise), so the page reads right even with an
+/// older localization file.
+/// </summary>
+internal static class AlbionHubText
+{
+    private static readonly Dictionary<string, (string Zh, string En)> Builtin = new()
+    {
+        ["AH_TAB"] = ("AlbionHub", "AlbionHub"),
+        ["AH_TITLE"] = ("连接 albionhub.cn", "Connect to albionhub.cn"),
+        ["AH_INTRO"] = ("把游戏市场窗口里的挂单和你自己的买卖传到你在 albionhub.cn 的账号。只在亚服上传。", "Sends the orders in the game's market window and your own trades to your albionhub.cn account. Asia server only."),
+        ["AH_NOT_LINKED"] = ("还没连接账号", "Not connected"),
+        ["AH_LINKED_AS"] = ("已连接账号：", "Connected as: "),
+        ["AH_LINK"] = ("连接网站账号", "Connect account"),
+        ["AH_UNLINK"] = ("断开", "Disconnect"),
+        ["AH_CANCEL"] = ("取消", "Cancel"),
+        ["AH_PAIR_HINT"] = ("浏览器已打开 albionhub.cn/link，登录后确认这个配对码：", "Your browser opened albionhub.cn/link. Sign in and confirm this code:"),
+        ["AH_OPEN_AGAIN"] = ("重新打开网页", "Open the page again"),
+        ["AH_PRIVATE"] = ("私人数据（挂单价格只给自己用）", "Private (prices only for me)"),
+        ["AH_PRIVATE_HINT"] = ("关掉后，看到的挂单价格也补进网站的公开价格。买卖记录一直只有你自己看得到。", "When off, the prices you see also fill the site's public prices. Your trades always stay private."),
+        ["AH_SCANS"] = ("上传市场挂单", "Upload market orders"),
+        ["AH_TRADES"] = ("上传我的买卖（记进投资账本）", "Upload my trades (to the ledger)"),
+        ["AH_PREMIUM"] = ("我有尊享特权（交易税 4%）", "I have Premium (4% tax)"),
+        ["AH_WHERE"] = ("在网站地图上显示我在哪张图", "Show my current map on the site's map"),
+        ["AH_WHERE_HINT"] = ("导航路线时用。只有你自己登录后看得到；网站只留最后一张图，30 分钟后清掉。", "Used by the route on the home map. Only you see it; the site keeps just your latest map, for 30 minutes."),
+        ["AH_SENT"] = ("这次已上传", "Sent this session"),
+        ["AH_SCANS_SENT"] = ("条挂单", "orders"),
+        ["AH_TRADES_SENT"] = ("笔买卖", "trades"),
+        ["AH_WAITING"] = ("待上传", "Waiting"),
+        ["AH_LAST"] = ("最近上传", "Last upload"),
+        ["AH_SERVER"] = ("游戏服务器", "Game server"),
+        ["AH_ENCRYPTED"] = ("这个角色的市场数据是加密的，读不到挂单。", "This character's market data is encrypted; orders cannot be read."),
+        ["AH_TRADE_HINT"] = ("买卖来自「交易追踪」：请开启交易追踪，交易邮件要在游戏里点开一次。", "Trades come from Trade Monitoring: keep it on, and open each trade mail once in game."),
+        ["AH_OPEN_ME"] = ("在网站上查看", "View on the site"),
+        ["AH_MSG_SLOW"] = ("上传太快，稍后继续", "Too fast; will continue shortly"),
+        ["AH_MSG_OFFLINE"] = ("连不上网站，稍后重试", "Cannot reach the site; will retry"),
+        ["AH_MSG_SERVER"] = ("网站暂时出错，稍后重试", "Site error; will retry"),
+        ["AH_MSG_DENIED"] = ("网页上点了拒绝", "Denied on the site"),
+        ["AH_MSG_EXPIRED"] = ("配对码过期了，再点一次连接", "The code expired; connect again"),
+        ["AH_MSG_UNLINKED"] = ("连接已失效，请重新连接", "The connection was revoked; connect again"),
+        ["AH_TOO_OLD"] = ("客户端版本太旧，网站不再收它的数据，请到 albionhub.cn/client 下载新版。", "This version is too old for the site; download the new one at albionhub.cn/client."),
+        ["AH_UPDATE_NOTE"] = ("有新版本：", "New version available:"),
+        ["AH_UPDATE_ASK"] = ("打开下载页？", "Open the download page?"),
+        ["AH_UPDATE_NONE"] = ("已经是最新版本", "You have the newest version"),
+        ["AH_ABOUT"] = ("AlbionHub 客户端基于 Triky313 的 Statistics Analysis Tool 修改，按 GPL-3.0 发布，不提供任何担保。源码：", "AlbionHub Client is a modified Statistics Analysis Tool by Triky313, released under GPL-3.0 without any warranty. Source: "),
+    };
+
+    public static string Get(string key)
+    {
+        var text = LocalizationController.Translation(key);
+        if (!string.IsNullOrEmpty(text) && text != key)
+        {
+            return text;
+        }
+
+        if (!Builtin.TryGetValue(key, out var pair))
+        {
+            return key;
+        }
+
+        return IsChinese() ? pair.Zh : pair.En;
+    }
+
+    private static bool IsChinese()
+    {
+        var culture = Common.UserSettings.SettingsController.CurrentSettings?.CurrentCultureIetfLanguageTag;
+        if (string.IsNullOrEmpty(culture))
+        {
+            culture = CultureInfo.CurrentUICulture.Name;
+        }
+
+        return culture.StartsWith("zh", System.StringComparison.OrdinalIgnoreCase);
+    }
+}

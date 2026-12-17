@@ -43,12 +43,13 @@
     <LocalInstallerBuild Condition="'$(LocalInstallerBuild)' == ''">false</LocalInstallerBuild>
     <NetSparkleSignatureVerificationRequiredLiteral>false</NetSparkleSignatureVerificationRequiredLiteral>
     <NetSparkleSignatureVerificationRequiredLiteral Condition="'$(RequireNetSparkleEd25519PublicKey)' == 'true'">true</NetSparkleSignatureVerificationRequiredLiteral>
-    <NetSparkleBackgroundUpdatesEnabledLiteral>true</NetSparkleBackgroundUpdatesEnabledLiteral>
+    <!-- AlbionHub: no background updates from upstream SAT; albionhub.cn announces new versions -->
+    <NetSparkleBackgroundUpdatesEnabledLiteral>false</NetSparkleBackgroundUpdatesEnabledLiteral>
     <NetSparkleBackgroundUpdatesEnabledLiteral Condition="'$(LocalInstallerBuild)' == 'true'">false</NetSparkleBackgroundUpdatesEnabledLiteral>
     <NetSparkleGeneratedSecurityFile>$(MSBuildProjectDirectory)\obj\$(Platform)\$(Configuration)\Generated\AutoUpdateSecurityBuildSettings.g.cs</NetSparkleGeneratedSecurityFile>
   </PropertyGroup>
   <PropertyGroup>
-    <ApplicationIcon>sat-icon.ico</ApplicationIcon>
+    <ApplicationIcon>albionhub.ico</ApplicationIcon>
     <RepositoryUrl>https://github.com/Triky313/AlbionOnline-StatisticsAnalysis</RepositoryUrl>
     <ApplicationManifest>app.manifest</ApplicationManifest>
   </PropertyGroup>
@@ -121,6 +122,9 @@
     <None Remove="Streaming\Web\stats.html" />
     <EmbeddedResource Include="Streaming\Web\stats.html" LogicalName="StatisticsAnalysisTool.Streaming.Web.stats.html" />
     <Content Include="sat-icon.ico">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
+    </Content>
+    <Content Include="albionhub.ico">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Content>
     <Content Include="Sounds\alert1.wav">
@@ -389,6 +393,9 @@
     </Resource>
     <Resource Include="Assets\repair_cross.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\albionhub-icon.png">
+      <CopyToOutputDirectory>Never</CopyToOutputDirectory>
     </Resource>
     <Resource Include="Assets\sat-icon.png">
       <CopyToOutputDirectory>Never</CopyToOutputDirectory>
@@ -830,6 +837,7 @@
     <None Remove="Assets\quality_border_normal.png" />
     <None Remove="Assets\quality_border_outstanding.png" />
     <None Remove="Assets\repair_cross.png" />
+    <None Remove="Assets\albionhub-icon.png" />
     <None Remove="Assets\sat-icon.png" />
     <None Remove="Assets\seal_bridgewatch.png" />
     <None Remove="Assets\seal_caerleon.png" />

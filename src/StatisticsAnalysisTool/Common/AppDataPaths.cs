@@ -7,7 +7,7 @@ namespace StatisticsAnalysisTool.Common;
 
 public static class AppDataPaths
 {
-    private const string AppDataFolderName = "StatisticsAnalysisTool";
+    private const string AppDataFolderName = "AlbionHubClient";
     private const string InstancesDirectoryName = "Instances";
     private const string LegacyDefaultDirectoryName = "Default";
     private const string BackupsDirectoryName = "Backups";

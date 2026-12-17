@@ -1,0 +1,133 @@
+<UserControl x:Class="StatisticsAnalysisTool.AlbionHub.AlbionHubControl"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:albionHub="clr-namespace:StatisticsAnalysisTool.AlbionHub"
+             mc:Ignorable="d"
+             d:DesignHeight="900" d:DesignWidth="1000"
+             d:DataContext="{d:DesignInstance Type=albionHub:AlbionHubViewModel}">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="AlbionHub.BoolToVisibility" />
+    </UserControl.Resources>
+
+    <ScrollViewer x:Name="AlbionHubScrollViewer" Padding="10,10,12,10" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+
+            <!-- account -->
+            <Border Style="{StaticResource Settings.Card}">
+                <StackPanel>
+                    <Border Style="{StaticResource Settings.CardHeader}">
+                        <TextBlock Text="{Binding T[AH_TITLE]}" Style="{StaticResource Settings.CardTitle}" />
+                    </Border>
+                    <StackPanel Margin="14,12,14,14">
+                        <TextBlock Text="{Binding T[AH_INTRO]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding Status.Notice}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
+                                   Visibility="{Binding Status.HasNotice, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
+
+                        <!-- not linked -->
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding Status.NotLinked, Converter={StaticResource AlbionHub.BoolToVisibility}}">
+                            <TextBlock Text="{Binding T[AH_NOT_LINKED]}" Style="{StaticResource Settings.OptionTitle}" />
+                            <Button Content="{Binding T[AH_LINK]}" Style="{StaticResource Settings.Button}" Height="36" Margin="0,10,0,0"
+                                    HorizontalAlignment="Left" FontWeight="SemiBold" Click="Link_Click"
+                                    Visibility="{Binding Status.NotPairing, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
+
+                            <!-- pairing: the code to confirm on albionhub.cn/link -->
+                            <StackPanel Margin="0,10,0,0" Visibility="{Binding Status.Pairing, Converter={StaticResource AlbionHub.BoolToVisibility}}">
+                                <TextBlock Text="{Binding T[AH_PAIR_HINT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
+                                <TextBox Text="{Binding Status.PairCode, Mode=OneWay}" IsReadOnly="True" Style="{StaticResource Settings.TextBox}"
+                                         FontFamily="Consolas" FontSize="28" FontWeight="Bold" Width="260" Height="48" Margin="0,8,0,0"
+                                         HorizontalAlignment="Left" HorizontalContentAlignment="Center" />
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Content="{Binding T[AH_OPEN_AGAIN]}" Style="{StaticResource Settings.Button}" Height="32" Click="OpenAgain_Click" />
+                                    <Button Content="{Binding T[AH_CANCEL]}" Style="{StaticResource Settings.Button}" Height="32" Margin="10,0,0,0" Click="Cancel_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+
+                        <!-- linked -->
+                        <StackPanel Margin="0,12,0,0" Visibility="{Binding Status.Linked, Converter={StaticResource AlbionHub.BoolToVisibility}}">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="{Binding T[AH_LINKED_AS]}" Style="{StaticResource Settings.OptionTitle}" FontWeight="Normal" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding Status.AccountName}" Style="{StaticResource Settings.OptionTitle}" FontSize="14" VerticalAlignment="Center" />
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                <Button Content="{Binding T[AH_OPEN_ME]}" Style="{StaticResource Settings.Button}" Height="32" Click="OpenMe_Click" />
+                                <Button Content="{Binding T[AH_UNLINK]}" Style="{StaticResource Settings.Button}" Height="32" Margin="10,0,0,0" Click="Unlink_Click" />
+                            </StackPanel>
+                        </StackPanel>
+
+                        <TextBlock Text="{Binding Status.Message}" Style="{StaticResource Settings.DangerText}" TextWrapping="Wrap" Margin="0,10,0,0"
+                                   Visibility="{Binding Status.HasMessage, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+
+            <!-- switches -->
+            <Border Style="{StaticResource Settings.Card}">
+                <StackPanel Margin="14,12,14,4">
+                    <CheckBox IsChecked="{Binding Private}" Margin="0,0,0,14" Style="{StaticResource Settings.OptionCheckBox}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding T[AH_PRIVATE]}" Style="{StaticResource Settings.OptionTitle}" />
+                            <TextBlock Text="{Binding T[AH_PRIVATE_HINT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding UploadScans}" Margin="0,0,0,14" Style="{StaticResource Settings.OptionCheckBox}">
+                        <TextBlock Text="{Binding T[AH_SCANS]}" Style="{StaticResource Settings.OptionTitle}" />
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding UploadTrades}" Margin="0,0,0,14" Style="{StaticResource Settings.OptionCheckBox}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding T[AH_TRADES]}" Style="{StaticResource Settings.OptionTitle}" />
+                            <TextBlock Text="{Binding T[AH_TRADE_HINT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding Premium}" Margin="0,0,0,14" Style="{StaticResource Settings.OptionCheckBox}">
+                        <TextBlock Text="{Binding T[AH_PREMIUM]}" Style="{StaticResource Settings.OptionTitle}" />
+                    </CheckBox>
+                    <CheckBox IsChecked="{Binding ShareWhere}" Margin="0,0,0,10" Style="{StaticResource Settings.OptionCheckBox}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding T[AH_WHERE]}" Style="{StaticResource Settings.OptionTitle}" />
+                            <TextBlock Text="{Binding T[AH_WHERE_HINT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </CheckBox>
+                </StackPanel>
+            </Border>
+
+            <!-- what went up -->
+            <Border Style="{StaticResource Settings.Card}">
+                <Grid Margin="14,12,14,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="16" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding T[AH_SERVER]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Status.Server}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding T[AH_SENT]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Settings.OptionTitle}">
+                        <Run Text="{Binding Status.ScansSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_SCANS_SENT], Mode=OneWay}" /> · <Run Text="{Binding Status.TradesSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_TRADES_SENT], Mode=OneWay}" />
+                    </TextBlock>
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding T[AH_WAITING]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Status.Waiting}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding T[AH_LAST]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Status.LastUploadText}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding T[AH_ENCRYPTED]}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
+                               Visibility="{Binding Status.EncryptedVisible, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
+                </Grid>
+            </Border>
+
+            <!-- GPL-3.0: modified program, no warranty, where the source is -->
+            <TextBlock Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" Margin="4,6,4,0">
+                <Run Text="{Binding T[AH_ABOUT], Mode=OneWay}" />
+                <Hyperlink NavigateUri="https://albionhub.cn/client" RequestNavigate="Link_RequestNavigate">albionhub.cn/client</Hyperlink>
+            </TextBlock>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

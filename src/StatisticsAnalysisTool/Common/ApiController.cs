@@ -417,7 +417,7 @@ public static class ApiController
         var handler = new HttpClientHandler
         {
             SslProtocols = System.Security.Authentication.SslProtocols.Tls13 | System.Security.Authentication.SslProtocols.Tls12,
-            ServerCertificateCustomValidationCallback = (_, _, _, _) => true,
+            // AlbionHub: certificates are checked again (upstream accepted any certificate)
             AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate | DecompressionMethods.Brotli
         };
 

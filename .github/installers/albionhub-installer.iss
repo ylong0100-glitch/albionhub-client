@@ -1,0 +1,64 @@
+; AlbionHub Client installer (based on SAT's release-installer.iss; own AppId so it never replaces an installed SAT)
+#define MyAppName "AlbionHub Client"
+#define MyAppPublisher "AlbionHub (albionhub.cn)"
+#define MyAppExeName "StatisticsAnalysisTool.exe"
+#define MyAppId "{{05FB5035-9335-4731-8251-EE589907CE56}"
+
+#ifndef MyAppVersion
+  #define MyAppVersion "0.0.0"
+#endif
+
+#ifndef MyAppVersionInfo
+  #define MyAppVersionInfo "0.0.0.0"
+#endif
+
+[Setup]
+AppId={#MyAppId}
+AppName={#MyAppName}
+AppVersion={#MyAppVersion}
+AppPublisher={#MyAppPublisher}
+AppPublisherURL=https://albionhub.cn/client
+AppSupportURL=https://albionhub.cn/client
+AppComments=Based on Statistics Analysis Tool by Triky313 (GPL-3.0)
+DefaultDirName={autopf}\AlbionHub Client
+DefaultGroupName={#MyAppName}
+UsePreviousAppDir=no
+DisableDirPage=no
+DisableProgramGroupPage=yes
+PrivilegesRequired=admin
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
+Compression=lzma
+SolidCompression=yes
+WizardStyle=modern
+CloseApplications=yes
+CloseApplicationsFilter={#MyAppExeName}
+RestartApplications=no
+OutputDir=..\..
+OutputBaseFilename=AlbionHub-Client-v{#MyAppVersion}-windows-x64
+SetupIconFile=..\..\src\StatisticsAnalysisTool\albionhub.ico
+LicenseFile=..\..\LICENSE
+VersionInfoVersion={#MyAppVersionInfo}
+VersionInfoProductVersion={#MyAppVersionInfo}
+VersionInfoProductName={#MyAppName}
+
+[Languages]
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[Tasks]
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+
+[Dirs]
+Name: "{app}"; Permissions: users-modify
+
+[Files]
+Source: "..\..\src\StatisticsAnalysisTool\bin\Release\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "..\..\LICENSE"; DestDir: "{app}"; DestName: "LICENSE.txt"; Flags: ignoreversion
+
+[Icons]
+Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"
+Name: "{group}\Uninstall {#MyAppName}"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDir: "{app}"; IconFilename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+
+[Run]
+Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent

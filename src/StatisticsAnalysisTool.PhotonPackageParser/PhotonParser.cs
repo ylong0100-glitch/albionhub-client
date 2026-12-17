@@ -71,6 +71,11 @@ public abstract class PhotonParser : IPhotonReceiver
 
     protected abstract void OnEvent(byte code, Dictionary<byte, object> parameters);
 
+    /// <summary>AlbionHub: an encrypted packet arrived and was skipped.</summary>
+    protected virtual void OnEncrypted()
+    {
+    }
+
     private void ReceiveSinglePacket(ReadOnlySpan<byte> payload)
     {
         if (payload.Length < PhotonHeaderLength)
@@ -110,7 +115,8 @@ public abstract class PhotonParser : IPhotonReceiver
 
         if (isEncrypted)
         {
-            // Encrypted packages are not supported
+            // Encrypted packages are not supported (AlbionHub: subclasses hear about them)
+            OnEncrypted();
             return;
         }
 

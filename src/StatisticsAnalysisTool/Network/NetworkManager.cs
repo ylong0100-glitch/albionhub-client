@@ -145,6 +145,9 @@ public class NetworkManager
         builder.AddResponseHandler(new GoldMarketBuyGoldResponseHandler(trackingController));
         builder.AddResponseHandler(new GoldMarketSellGoldResponseHandler(trackingController));
 
+        // AlbionHub: market orders and the player's own trades go to albionhub.cn (next to SAT's own handlers)
+        AlbionHub.AlbionHubModule.Attach(builder);
+
         return builder.Build();
     }
 
