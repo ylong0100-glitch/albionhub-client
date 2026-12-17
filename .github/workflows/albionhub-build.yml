@@ -202,10 +202,11 @@ jobs:
             Get-ChildItem $env:TEMP -Filter 'Setup Log*.txt' -ErrorAction SilentlyContinue | Select-Object -Last 1 | ForEach-Object { Get-Content $_.FullName -Tail 25 }
           }
 
+      # Only the installer: SHA256SUMS.txt goes into the release, where the zip is not.
       - name: Checksums
         shell: pwsh
         run: |
-          Get-ChildItem AlbionHub-Client-v*.zip, AlbionHub-Client-v*.exe |
+          Get-ChildItem AlbionHub-Client-v*.exe |
             ForEach-Object { "{0}  {1}" -f (Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLowerInvariant(), $_.Name } |
             Out-File SHA256SUMS.txt -Encoding ascii
           Get-Content SHA256SUMS.txt
