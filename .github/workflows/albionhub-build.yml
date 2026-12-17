@@ -158,6 +158,50 @@ jobs:
           path: .github/installers/albionhub-installer.iss
           options: /DMyAppVersion=${{ steps.v.outputs.version }} /DMyAppVersionInfo=${{ steps.v.outputs.info }}
 
+      # What an automatic update does: Setup run silently while the program is open must install per-user (no admin),
+      # close the running program, replace its files and open it again.
+      - name: Install and update test
+        shell: powershell
+        timeout-minutes: 8
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = (Get-ChildItem AlbionHub-Client-v*-windows-x64.exe | Select-Object -First 1).FullName
+          $dir = Join-Path $env:LOCALAPPDATA 'Programs\AlbionHub Client'
+          $exe = Join-Path $dir 'StatisticsAnalysisTool.exe'
+          $setupArgs = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /SP- /LOG'
+          function Get-App { @(Get-Process StatisticsAnalysisTool -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe }) }
+          function Wait-App($seconds, $notId) {
+            for ($i = 0; $i -lt $seconds; $i++) {
+              $p = Get-App | Where-Object { $_.Id -ne $notId } | Select-Object -First 1
+              if ($p) { return $p }
+              Start-Sleep 1
+            }
+            throw "The program did not start from $dir within $seconds s"
+          }
+          function Run-Setup {
+            $s = Start-Process $setup $setupArgs -PassThru
+            $null = $s.Handle
+            if (-not $s.WaitForExit(240000)) { throw 'Setup did not finish in 4 minutes' }
+            if ($s.ExitCode -ne 0) { throw "Setup exit code $($s.ExitCode)" }
+          }
+          try {
+            Run-Setup
+            if (-not (Test-Path $exe)) { throw "Not installed in $dir" }
+            $first = Wait-App 60 0
+            $null = $first.Handle
+            "Installed per-user in $dir; started (pid $($first.Id))"
+            Start-Sleep 8
+
+            Run-Setup
+            if (-not $first.WaitForExit(30000)) { throw 'Setup left the old program running' }
+            $second = Wait-App 60 $first.Id
+            "Update closed pid $($first.Id) and started pid $($second.Id)"
+            'Install and update test passed'
+          } finally {
+            Get-App | ForEach-Object { Stop-Process -Id $_.Id -Force }
+            Get-ChildItem $env:TEMP -Filter 'Setup Log*.txt' -ErrorAction SilentlyContinue | Select-Object -Last 1 | ForEach-Object { Get-Content $_.FullName -Tail 25 }
+          }
+
       - name: Checksums
         shell: pwsh
         run: |

@@ -17,9 +17,9 @@
 
 ## 安装
 
-1. 安装 [Npcap](https://npcap.com/)，安装时勾选「WinPcap API-compatible Mode」。
+1. 安装 [Npcap](https://npcap.com/)（默认选项；装过的跳过）。
 2. 从 [albionhub.cn/client](https://albionhub.cn/client) 或 [Releases](../../releases) 下载 `AlbionHub-Client-vX.Y.Z-windows-x64.exe` 安装：装在当前用户下，不要管理员权限，自带 .NET 运行库。每个版本附 `SHA256SUMS.txt`。
-3. 第一次打开按设置指南走：服务器选亚洲，追踪模式选 NPCap。
+3. 第一次打开按设置指南走：启动数据服务器选亚服，追踪模式选 NPCap。
 4. **AlbionHub** 页 → 连接网站账号 → 浏览器里登录 albionhub.cn → 核对配对码 → 允许。
 5. 自动更新：启动时和每 6 小时问一次 albionhub.cn，有新版就下载、核对 SHA-256、静默安装并重开。
 
