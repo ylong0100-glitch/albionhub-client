@@ -65,6 +65,102 @@ jobs:
             -p:PublishReadyToRun=false `
             -p:LocalInstallerBuild=true
 
+      # Start a copy of the build twice: a fresh install must show the first start guide; with the guide marked done
+      # it must reach the main window, and the AlbionHub tab must show its link button. Screens are kept as an artifact.
+      - name: Smoke test
+        shell: powershell
+        timeout-minutes: 10
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
+          $AE = [System.Windows.Automation.AutomationElement]
+          $TS = [System.Windows.Automation.TreeScope]
+          $CT = [System.Windows.Automation.ControlType]
+          $shots = Join-Path $env:RUNNER_TEMP 'smoke-screens'
+          $copy = Join-Path $env:RUNNER_TEMP 'smoke-app'
+          New-Item -ItemType Directory -Force $shots, $copy | Out-Null
+          Copy-Item src\StatisticsAnalysisTool\bin\Release\publish\* $copy -Recurse
+          $exe = Join-Path $copy 'StatisticsAnalysisTool.exe'
+          $data = Join-Path $env:LOCALAPPDATA 'AlbionHubClient'
+          $linkZh = -join [char[]](0x8FDE, 0x63A5, 0x7F51, 0x7AD9, 0x8D26, 0x53F7)
+
+          function Get-AppWindows($p) {
+            $cond = New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)
+            @($AE::RootElement.FindAll($TS::Children, $cond))
+          }
+          function Wait-AppWindow($p, $seconds, $like) {
+            for ($i = 0; $i -lt $seconds; $i += 2) {
+              Start-Sleep 2
+              if ($p.HasExited) { throw "The app exited with code $($p.ExitCode)" }
+              foreach ($w in Get-AppWindows $p) { if ($w.Current.Name -like $like) { return $w } }
+            }
+            throw "No window like '$like' after $seconds s; windows: $((Get-AppWindows $p | ForEach-Object { $_.Current.Name }) -join ' | ')"
+          }
+          function Save-Screen($name) {
+            try {
+              $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+              $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+              $g = [System.Drawing.Graphics]::FromImage($bmp)
+              $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+              $bmp.Save((Join-Path $shots $name), [System.Drawing.Imaging.ImageFormat]::Png)
+              $g.Dispose(); $bmp.Dispose()
+            } catch { "Screenshot failed: $_" }
+          }
+          function Find-All($root, $type) {
+            $cond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $type)
+            @($root.FindAll($TS::Descendants, $cond))
+          }
+
+          $p = $null
+          try {
+            # Run 1: fresh install.
+            $p = Start-Process $exe -PassThru
+            $first = Wait-AppWindow $p 120 '?*'
+            "Run 1 first window: $($first.Current.Name)"
+            Start-Sleep 3
+            Save-Screen '1-first-start.png'
+            Stop-Process -Id $p.Id -Force; $p.WaitForExit(); Start-Sleep 2
+
+            $settings = Get-ChildItem (Join-Path $data 'Instances') -Recurse -Filter Settings.json | Select-Object -First 1
+            if (-not $settings) { throw 'Run 1 wrote no Settings.json' }
+            $json = [System.IO.File]::ReadAllText($settings.FullName)
+            $json = $json -replace '"HasCompletedFirstStartGuide"\s*:\s*false', '"HasCompletedFirstStartGuide": true'
+            $json = $json -replace '"IsNpcapInfoDialogShownOnStart"\s*:\s*true', '"IsNpcapInfoDialogShownOnStart": false'
+            [System.IO.File]::WriteAllText($settings.FullName, $json)
+
+            # Run 2: must reach the main window and the AlbionHub tab.
+            $p = Start-Process $exe -PassThru
+            $main = Wait-AppWindow $p 360 'AlbionHub Client*'
+            "Run 2 main window: $($main.Current.Name)"
+            Start-Sleep 5
+            $tabs = Find-All $main $CT::TabItem
+            "Tabs: $(($tabs | ForEach-Object { $_.Current.Name }) -join ', ')"
+            $tab = $tabs | Where-Object { $_.Current.Name -eq 'AlbionHub' } | Select-Object -First 1
+            if (-not $tab) { throw 'No AlbionHub tab' }
+            $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
+            Start-Sleep 4
+            $controls = @(Find-All $main $CT::Button) + @(Find-All $main $CT::CheckBox) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }
+            "Controls: $($controls -join ' | ')"
+            Save-Screen '2-albionhub-tab.png'
+            if (-not ($controls | Where-Object { $_ -eq 'Connect account' -or $_ -eq $linkZh })) { throw 'The AlbionHub tab shows no link button' }
+            if ($p.HasExited) { throw "The app exited with code $($p.ExitCode)" }
+            'Smoke test passed'
+          } finally {
+            Save-Screen '9-last.png'
+            if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force }
+            Get-ChildItem $data -Recurse -Filter *.logs -ErrorAction SilentlyContinue | ForEach-Object {
+              "--- $($_.Name)"; Get-Content $_.FullName -Tail 60
+            }
+          }
+
+      - name: Keep the smoke test screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-screens-${{ github.run_number }}
+          path: ${{ runner.temp }}/smoke-screens
+          if-no-files-found: ignore
+
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path src\StatisticsAnalysisTool\bin\Release\publish\* -DestinationPath "AlbionHub-Client-v${{ steps.v.outputs.version }}-windows-x64.zip"
