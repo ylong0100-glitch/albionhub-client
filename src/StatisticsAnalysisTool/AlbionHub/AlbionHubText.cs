@@ -35,6 +35,7 @@ internal static class AlbionHubText
         ["AH_TRADES_SENT"] = ("笔买卖", "trades"),
         ["AH_WAITING"] = ("待上传", "Waiting"),
         ["AH_LAST"] = ("最近上传", "Last upload"),
+        ["AH_VERSION"] = ("客户端版本", "Client version"),
         ["AH_SERVER"] = ("游戏服务器", "Game server"),
         ["AH_ENCRYPTED"] = ("这个角色的市场数据是加密的，读不到挂单。", "This character's market data is encrypted; orders cannot be read."),
         ["AH_TRADE_HINT"] = ("买卖来自「交易追踪」：请开启交易追踪，交易邮件要在游戏里点开一次。", "Trades come from Trade Monitoring: keep it on, and open each trade mail once in game."),

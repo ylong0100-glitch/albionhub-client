@@ -107,18 +107,21 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding T[AH_SERVER]}" Style="{StaticResource Settings.DescriptionText}" />
-                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Status.Server}" Style="{StaticResource Settings.OptionTitle}" />
-                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding T[AH_SENT]}" Style="{StaticResource Settings.DescriptionText}" />
-                    <TextBlock Grid.Row="1" Grid.Column="2" Style="{StaticResource Settings.OptionTitle}">
+                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding T[AH_VERSION]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Version, Mode=OneWay}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding T[AH_SERVER]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Status.Server}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding T[AH_SENT]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Settings.OptionTitle}">
                         <Run Text="{Binding Status.ScansSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_SCANS_SENT], Mode=OneWay}" /> · <Run Text="{Binding Status.TradesSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_TRADES_SENT], Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding T[AH_WAITING]}" Style="{StaticResource Settings.DescriptionText}" />
-                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Status.Waiting}" Style="{StaticResource Settings.OptionTitle}" />
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding T[AH_LAST]}" Style="{StaticResource Settings.DescriptionText}" />
-                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Status.LastUploadText}" Style="{StaticResource Settings.OptionTitle}" />
-                    <TextBlock Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding T[AH_ENCRYPTED]}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding T[AH_WAITING]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Status.Waiting}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{Binding T[AH_LAST]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Status.LastUploadText}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding T[AH_ENCRYPTED]}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
                                Visibility="{Binding Status.EncryptedVisible, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
                 </Grid>
             </Border>

@@ -5,4 +5,6 @@ AlbionHub 客户端：基于 Statistics Analysis Tool（Triky313，GPL-3.0）。
 - 自动更新：启动时和每 6 小时检查一次，有新版自动安装并重开。
 - `SHA256SUMS.txt` 可核对安装包。
 
+这一版（1.0.1）：AlbionHub 页第一行显示客户端版本，自动更新后能看到。
+
 使用说明：https://albionhub.cn/client

@@ -14,6 +14,9 @@ public sealed class AlbionHubViewModel : BaseViewModel
 
     public AlbionHubStatus Status => AlbionHubModule.Status;
 
+    /// <summary>This program's AlbionHub version (shows that an automatic update arrived).</summary>
+    public string Version => AlbionHubApi.Version;
+
     private static AlbionHubSettings S => AlbionHubModule.Settings;
 
     public bool Private
