@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Net.Http;
 using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -59,6 +60,46 @@ public static class AlbionHubUpdater
     }
 
     /// <summary>Downloads, checks and starts the installer, then closes this program. False when nothing was started.</summary>
+    private static string Folder => Path.Combine(Path.GetTempPath(), "AlbionHubClient-update");
+
+    /// <summary>
+    /// A minute after start, deletes downloaded installers that are not newer than this program,
+    /// the one that just updated it included (about 110 MB in %TEMP%).
+    /// </summary>
+    public static async Task CleanUpAsync()
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromMinutes(1));
+            if (Volatile.Read(ref _busy) != 0 || !Directory.Exists(Folder))
+            {
+                return;
+            }
+
+            foreach (var f in Directory.EnumerateFiles(Folder))
+            {
+                var m = Regex.Match(Path.GetFileName(f), @"^AlbionHub-Client-v(\d+\.\d+\.\d+)-setup\.exe$");
+                if (m.Success && IsNewer(m.Groups[1].Value))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    File.Delete(f);
+                }
+                catch
+                {
+                    // still open somewhere; try again next start
+                }
+            }
+        }
+        catch (Exception e)
+        {
+            Log.Debug(e, "AlbionHub update: cleanup");
+        }
+    }
+
     public static async Task<bool> RunAsync(Offer offer, Action<string> say)
     {
         if (offer is null || Interlocked.Exchange(ref _busy, 1) == 1)
@@ -68,7 +109,7 @@ public static class AlbionHubUpdater
 
         try
         {
-            var dir = Path.Combine(Path.GetTempPath(), "AlbionHubClient-update");
+            var dir = Folder;
             Directory.CreateDirectory(dir);
             var file = Path.Combine(dir, $"AlbionHub-Client-v{offer.Version}-setup.exe");
             RemoveOthers(dir, file);

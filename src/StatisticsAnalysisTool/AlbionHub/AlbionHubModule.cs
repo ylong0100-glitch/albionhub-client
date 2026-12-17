@@ -79,19 +79,29 @@ public static class AlbionHubModule
             if (ServiceLocator.IsServiceInDictionary<AlbionServerDetectionService>())
             {
                 var servers = ServiceLocator.Resolve<AlbionServerDetectionService>();
-                Status.Server = servers.CurrentServerLocation.ToString();
-                servers.ServerChanged += (_, e) => Status.Server = e.CurrentServer.ServerLocation.ToString();
+                Status.Server = ServerName(servers.CurrentServerLocation);
+                servers.ServerChanged += (_, e) => Status.Server = ServerName(e.CurrentServer.ServerLocation);
             }
 
             _queue.Start();
             _ = CheckAsync();
             _ = UpdateLoopAsync();
+            _ = AlbionHubUpdater.CleanUpAsync();
         }
         catch (Exception e)
         {
             Log.Error(e, "AlbionHub module could not start");
         }
     }
+
+    /// <summary>亚服 / 美服 / 欧服 in SAT's own words, not the enum name (it showed "Unknown").</summary>
+    private static string ServerName(ServerLocation location) => AlbionHubText.Get(location switch
+    {
+        ServerLocation.Asia => "ASIA_SERVER",
+        ServerLocation.America => "AMERICA_SERVER",
+        ServerLocation.Europe => "EUROPE_SERVER",
+        _ => "UNKNOWN_SERVER",
+    });
 
     public static void Stop()
     {
