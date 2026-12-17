@@ -9,4 +9,6 @@ AlbionHub 客户端：基于 Statistics Analysis Tool（Triky313，GPL-3.0）。
 
 1.0.2：「游戏服务器」显示亚服、美服、欧服，不再是英文；自动更新用过的安装包（约 110 MB）在下次启动一分钟后从临时文件夹删掉。
 
+1.0.3：自动更新下载被打断后接着下，不再从头开始，也不再有 30 分钟的限制；下载时 AlbionHub 页显示进度（百分比）。
+
 使用说明：https://albionhub.cn/client

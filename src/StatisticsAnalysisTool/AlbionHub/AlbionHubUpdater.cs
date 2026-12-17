@@ -2,7 +2,9 @@ using Serilog;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Net;
 using System.Net.Http;
+using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -62,6 +64,12 @@ public static class AlbionHubUpdater
     /// <summary>Downloads, checks and starts the installer, then closes this program. False when nothing was started.</summary>
     private static string Folder => Path.Combine(Path.GetTempPath(), "AlbionHubClient-update");
 
+    /// <summary>Wait before the next download try (tests set it to zero).</summary>
+    internal static TimeSpan RetryDelay { get; set; } = TimeSpan.FromSeconds(15);
+
+    /// <summary>A try stops when nothing arrives for this long.</summary>
+    internal static TimeSpan StallTimeout { get; set; } = TimeSpan.FromMinutes(2);
+
     /// <summary>
     /// A minute after start, deletes downloaded installers that are not newer than this program,
     /// the one that just updated it included (about 110 MB in %TEMP%).
@@ -78,7 +86,7 @@ public static class AlbionHubUpdater
 
             foreach (var f in Directory.EnumerateFiles(Folder))
             {
-                var m = Regex.Match(Path.GetFileName(f), @"^AlbionHub-Client-v(\d+\.\d+\.\d+)-setup\.exe$");
+                var m = Regex.Match(Path.GetFileName(f), @"^AlbionHub-Client-v(\d+\.\d+\.\d+)-setup\.exe(\.part)?$");
                 if (m.Success && IsNewer(m.Groups[1].Value))
                 {
                     continue;
@@ -117,7 +125,8 @@ public static class AlbionHubUpdater
             if (!await MatchesAsync(file, offer).ConfigureAwait(false))
             {
                 say(string.Format(AlbionHubText.Get("AH_UPDATE_DOWNLOADING"), offer.Version));
-                await DownloadAsync(offer, file).ConfigureAwait(false);
+                await DownloadAsync(offer, file, percent => say(string.Format(AlbionHubText.Get("AH_UPDATE_PROGRESS"), offer.Version, percent)))
+                    .ConfigureAwait(false);
             }
 
             say(string.Format(AlbionHubText.Get("AH_UPDATE_INSTALLING"), offer.Version));
@@ -138,36 +147,38 @@ public static class AlbionHubUpdater
         }
     }
 
-    private static async Task DownloadAsync(Offer offer, string file)
+    /// <summary>
+    /// Downloads the installer to <c>file.part</c>, then checks its size and SHA-256. A slow or broken link may need
+    /// more than one try: the .part file keeps what earlier tries got (also across restarts), and the next try asks
+    /// only for the rest. A try stops when nothing arrives for <see cref="StallTimeout"/>; the whole download has no
+    /// time limit (it used to stop after 30 minutes, too short below about 60 KB/s).
+    /// </summary>
+    internal static async Task DownloadAsync(Offer offer, string file, Action<int> percent = null)
     {
         var part = file + ".part";
-        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(30));
-        using var res = await Http.GetAsync(offer.Url, HttpCompletionOption.ResponseHeadersRead, cts.Token).ConfigureAwait(false);
-        res.EnsureSuccessStatusCode();
+        for (var attempt = 1; ; attempt++)
+        {
+            try
+            {
+                await DownloadRestAsync(offer, part, percent).ConfigureAwait(false);
+                break;
+            }
+            catch (Exception e) when (e is not InvalidDataException && attempt < 6)
+            {
+                Log.Information("AlbionHub update: download try {Attempt} stopped ({Error}); trying again", attempt, e.Message);
+                await Task.Delay(RetryDelay * attempt).ConfigureAwait(false);
+            }
+        }
 
         using (var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256))
         {
-            await using (var src = await res.Content.ReadAsStreamAsync(cts.Token).ConfigureAwait(false))
-            await using (var dst = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None, 1 << 16, true))
+            await using (var src = new FileStream(part, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 16, true))
             {
                 var buffer = new byte[1 << 16];
-                long total = 0;
                 int n;
-                while ((n = await src.ReadAsync(buffer, cts.Token).ConfigureAwait(false)) > 0)
+                while ((n = await src.ReadAsync(buffer).ConfigureAwait(false)) > 0)
                 {
-                    total += n;
-                    if (total > offer.Size)
-                    {
-                        throw new InvalidDataException("The installer is bigger than announced");
-                    }
-
                     hash.AppendData(buffer, 0, n);
-                    await dst.WriteAsync(buffer.AsMemory(0, n), cts.Token).ConfigureAwait(false);
-                }
-
-                if (total != offer.Size)
-                {
-                    throw new InvalidDataException($"Got {total} bytes, expected {offer.Size}");
                 }
             }
 
@@ -181,7 +192,85 @@ public static class AlbionHubUpdater
         File.Move(part, file, true);
     }
 
-    /// <summary>An installer downloaded before (the program was closed before it ran) is used again when it checks out.</summary>
+    /// <summary>One try: asks for the bytes the .part file does not have yet and appends them.</summary>
+    private static async Task DownloadRestAsync(Offer offer, string part, Action<int> percent)
+    {
+        var have = File.Exists(part) ? new FileInfo(part).Length : 0;
+        if (have > offer.Size)
+        {
+            File.Delete(part);
+            have = 0;
+        }
+
+        if (have == offer.Size)
+        {
+            return;
+        }
+
+        using var stall = new CancellationTokenSource(StallTimeout);
+        using var req = new HttpRequestMessage(HttpMethod.Get, offer.Url);
+        if (have > 0)
+        {
+            req.Headers.Range = new RangeHeaderValue(have, null);
+        }
+
+        using var res = await Http.SendAsync(req, HttpCompletionOption.ResponseHeadersRead, stall.Token).ConfigureAwait(false);
+        res.EnsureSuccessStatusCode();
+        if (res.StatusCode != HttpStatusCode.PartialContent)
+        {
+            have = 0; // the whole file came back: start over
+        }
+        else if (res.Content.Headers.ContentRange?.From != have)
+        {
+            File.Delete(part);
+            throw new IOException("The server sent another part of the file than asked for");
+        }
+
+        var tooBig = false;
+        await using (var src = await res.Content.ReadAsStreamAsync(stall.Token).ConfigureAwait(false))
+        await using (var dst = new FileStream(part, have > 0 ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.Read, 1 << 16, true))
+        {
+            var buffer = new byte[1 << 16];
+            var total = have;
+            var shown = -1;
+            while (true)
+            {
+                stall.CancelAfter(StallTimeout);
+                var n = await src.ReadAsync(buffer, stall.Token).ConfigureAwait(false);
+                if (n == 0)
+                {
+                    break;
+                }
+
+                total += n;
+                if (total > offer.Size)
+                {
+                    tooBig = true;
+                    break;
+                }
+
+                await dst.WriteAsync(buffer.AsMemory(0, n), stall.Token).ConfigureAwait(false);
+                var now = (int) (total * 100 / offer.Size);
+                if (now != shown)
+                {
+                    shown = now;
+                    percent?.Invoke(now);
+                }
+            }
+
+            if (!tooBig && total < offer.Size)
+            {
+                throw new IOException($"Cut off at {total} of {offer.Size} bytes");
+            }
+        }
+
+        if (tooBig)
+        {
+            File.Delete(part);
+            throw new InvalidDataException("The installer is bigger than announced");
+        }
+    }
+
     private static async Task<bool> MatchesAsync(string file, Offer offer)
     {
         try
@@ -205,7 +294,7 @@ public static class AlbionHubUpdater
     {
         foreach (var f in Directory.EnumerateFiles(dir))
         {
-            if (string.Equals(f, keep, StringComparison.OrdinalIgnoreCase))
+            if (string.Equals(f, keep, StringComparison.OrdinalIgnoreCase) || string.Equals(f, keep + ".part", StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }
