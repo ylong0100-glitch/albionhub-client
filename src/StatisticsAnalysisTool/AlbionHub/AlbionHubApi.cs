@@ -72,6 +72,21 @@ public sealed class AlbionHubApi
         public bool? Bool(string obj, string name) => Body is JsonObject o && o[obj] is JsonObject inner && inner[name] is JsonValue v && v.TryGetValue(out bool b) ? b : null;
 
         public string Str(string obj, string name) => Body is JsonObject o && o[obj] is JsonObject inner && inner[name] is JsonValue v && v.TryGetValue(out string s) ? s : null;
+
+        public long? Long(string obj, string name)
+        {
+            if (Body is not JsonObject o || o[obj] is not JsonObject inner || inner[name] is not JsonValue v)
+            {
+                return null;
+            }
+
+            if (v.TryGetValue(out long l))
+            {
+                return l;
+            }
+
+            return v.TryGetValue(out double d) && d is >= 0 and <= long.MaxValue ? (long) d : null;
+        }
     }
 
     private async Task<Answer> SendAsync(HttpRequestMessage req, CancellationToken ct)

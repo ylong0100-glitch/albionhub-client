@@ -47,8 +47,11 @@ internal static class AlbionHubText
         ["AH_MSG_UNLINKED"] = ("连接已失效，请重新连接", "The connection was revoked; connect again"),
         ["AH_TOO_OLD"] = ("客户端版本太旧，网站不再收它的数据，请到 albionhub.cn/client 下载新版。", "This version is too old for the site; download the new one at albionhub.cn/client."),
         ["AH_UPDATE_NOTE"] = ("有新版本：", "New version available:"),
-        ["AH_UPDATE_ASK"] = ("打开下载页？", "Open the download page?"),
+        ["AH_UPDATE_ASK"] = ("现在更新？客户端会自动重开。", "Update now? The client reopens by itself."),
         ["AH_UPDATE_NONE"] = ("已经是最新版本", "You have the newest version"),
+        ["AH_UPDATE_DOWNLOADING"] = ("正在下载新版本 {0}", "Downloading version {0}"),
+        ["AH_UPDATE_INSTALLING"] = ("正在安装 {0}，客户端马上自动重开", "Installing {0}; the client reopens by itself"),
+        ["AH_UPDATE_FAILED"] = ("自动更新没成功，可以到 albionhub.cn/client 下载新版。", "The update failed; download the new version at albionhub.cn/client."),
         ["AH_ABOUT"] = ("AlbionHub 客户端基于 Triky313 的 Statistics Analysis Tool 修改，按 GPL-3.0 发布，不提供任何担保。源码：", "AlbionHub Client is a modified Statistics Analysis Tool by Triky313, released under GPL-3.0 without any warranty. Source: "),
     };
 

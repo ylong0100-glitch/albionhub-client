@@ -85,6 +85,7 @@ public static class AlbionHubModule
 
             _queue.Start();
             _ = CheckAsync();
+            _ = UpdateLoopAsync();
         }
         catch (Exception e)
         {
@@ -140,6 +141,12 @@ public static class AlbionHubModule
                 Status.ScansOff = tooOld || config.Bool("upload", "scan") == false;
                 Status.TradesOff = tooOld || config.Bool("upload", "trade") == false;
                 Status.WhereOff = tooOld || config.Bool("upload", "where") == false;
+
+                // a newer version installs itself; the program closes and reopens
+                if (await TryUpdateAsync(config))
+                {
+                    return;
+                }
             }
 
             var token = Settings.ReadToken();
@@ -403,7 +410,34 @@ public static class AlbionHubModule
                && have < other;
     }
 
-    /// <summary>设置 → 检查更新: asks albionhub.cn for the newest version (upstream SAT's updater is off in this build).</summary>
+    /// <summary>Automatic updates: besides the check at start, every 6 hours.</summary>
+    private static async Task UpdateLoopAsync()
+    {
+        while (true)
+        {
+            await Task.Delay(TimeSpan.FromHours(6));
+            try
+            {
+                var config = await Api.ConfigAsync(CancellationToken.None);
+                if (config.Ok && await TryUpdateAsync(config))
+                {
+                    return;
+                }
+            }
+            catch (Exception e)
+            {
+                Log.Warning(e, "AlbionHub update check failed");
+            }
+        }
+    }
+
+    private static Task<bool> TryUpdateAsync(AlbionHubApi.Answer config)
+    {
+        var offer = AlbionHubUpdater.Read(config);
+        return offer is null ? Task.FromResult(false) : AlbionHubUpdater.RunAsync(offer, message => Status.Message = message);
+    }
+
+    /// <summary>设置 → 检查更新: asks albionhub.cn for the newest version and installs it (SAT's own updater is off in this build).</summary>
     public static async Task CheckForUpdateAsync()
     {
         var config = await Api.ConfigAsync(CancellationToken.None);
@@ -413,19 +447,26 @@ public static class AlbionHubModule
             return;
         }
 
-        var latest = config.Str("latest_version");
-        if (!IsNewer(latest))
+        var offer = AlbionHubUpdater.Read(config);
+        if (offer is null)
         {
+            var latest = config.Str("latest_version");
+            if (IsNewer(latest))
+            {
+                // newer, but not offered for automatic install: the download page
+                OpenSite("/client");
+                return;
+            }
+
             MessageBox.Show($"{AlbionHubText.Get("AH_UPDATE_NONE")} ({AlbionHubApi.Version})", "AlbionHub", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var answer = MessageBox.Show($"{AlbionHubText.Get("AH_UPDATE_NOTE")} {latest}\n{AlbionHubText.Get("AH_UPDATE_ASK")}", "AlbionHub",
+        var answer = MessageBox.Show($"{AlbionHubText.Get("AH_UPDATE_NOTE")} {offer.Version}\n{AlbionHubText.Get("AH_UPDATE_ASK")}", "AlbionHub",
             MessageBoxButton.YesNo, MessageBoxImage.Information);
-        if (answer == MessageBoxResult.Yes)
+        if (answer == MessageBoxResult.Yes && !await AlbionHubUpdater.RunAsync(offer, message => Status.Message = message))
         {
-            var url = config.Str("download_url");
-            OpenBrowser(string.IsNullOrEmpty(url) ? Settings.SiteUrl.TrimEnd('/') + "/client" : url);
+            MessageBox.Show(AlbionHubText.Get("AH_UPDATE_FAILED"), "AlbionHub", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 

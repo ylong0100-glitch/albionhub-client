@@ -17,10 +17,11 @@
 
 ## 安装
 
-1. 安装 [.NET 10 桌面运行时](https://dotnet.microsoft.com/zh-cn/download/dotnet/10.0)（Desktop Runtime，x64）。
-2. 抓包方式二选一：用管理员身份运行程序（socket 方式）；或者安装 [Npcap](https://npcap.com/)（用加速器、VPN 时选这个）。
-3. 从 [Releases](../../releases) 下载 `AlbionHub-Client-vX.Y.Z-windows-x64.exe` 安装。每个版本附 `SHA256SUMS.txt`。
-4. 打开程序 → **AlbionHub** 页 → 连接网站账号 → 浏览器里登录 albionhub.cn → 核对配对码 → 允许。
+1. 安装 [Npcap](https://npcap.com/)，安装时勾选「WinPcap API-compatible Mode」。
+2. 从 [albionhub.cn/client](https://albionhub.cn/client) 或 [Releases](../../releases) 下载 `AlbionHub-Client-vX.Y.Z-windows-x64.exe` 安装：装在当前用户下，不要管理员权限，自带 .NET 运行库。每个版本附 `SHA256SUMS.txt`。
+3. 第一次打开按设置指南走：服务器选亚洲，追踪模式选 NPCap。
+4. **AlbionHub** 页 → 连接网站账号 → 浏览器里登录 albionhub.cn → 核对配对码 → 允许。
+5. 自动更新：启动时和每 6 小时问一次 albionhub.cn，有新版就下载、核对 SHA-256、静默安装并重开。
 
 不想装这个程序，也可以用官方的 Albion Data Client 加 `-p` 参数把数据传到网站，地址在网站「我的 → 客户端」里生成。
 
@@ -42,7 +43,7 @@
   - `Views/MainWindow.xaml`：AlbionHub 页、窗口标题。
   - 名称和图标：`AssemblyInfo.cs`、`SystemTrayService.cs`、`ShortcutController.cs`、`MainStyles.xaml`、项目文件里的图标。
   - `Common/AppDataPaths.cs`：数据目录改为 `%LOCALAPPDATA%\AlbionHubClient`，和装着的原版 SAT 分开。
-  - 更新：关闭原版 SAT 的后台自动更新（否则会被"更新"回原版），设置页的「检查更新」改为询问 albionhub.cn。
+  - 更新：关闭原版 SAT 的后台自动更新（否则会被"更新"回原版），改由 `AlbionHub/AlbionHubUpdater.cs` 从 albionhub.cn 自动更新；设置页的「检查更新」也走这里。
 - 安装包 `.github/installers/albionhub-installer.iss` 用新的 AppId，不会覆盖原版 SAT。
 
 ## 编译

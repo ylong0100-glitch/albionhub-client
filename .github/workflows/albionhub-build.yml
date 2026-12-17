@@ -60,13 +60,14 @@ jobs:
             -p:PublishProtocol=FileSystem `
             -p:TargetFramework=net10.0-windows10.0.19041.0 `
             -p:RuntimeIdentifier=win-x64 `
-            -p:SelfContained=false `
-            -p:PublishSingleFile=true `
+            -p:SelfContained=true `
+            -p:PublishSingleFile=false `
             -p:PublishReadyToRun=false `
             -p:LocalInstallerBuild=true
 
-      # Start a copy of the build twice: a fresh install must show the first start guide; with the guide marked done
-      # it must reach the main window, and the AlbionHub tab must show its link button. Screens are kept as an artifact.
+      # Start a copy of the build twice. A fresh install must open the setup guide; with the guide marked done it must
+      # get as far as asking for the game folder (this machine has no Albion Online, so the main window is checked on a
+      # player's PC). Screens are kept as an artifact.
       - name: Smoke test
         shell: powershell
         timeout-minutes: 10
@@ -75,14 +76,12 @@ jobs:
           Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Windows.Forms, System.Drawing
           $AE = [System.Windows.Automation.AutomationElement]
           $TS = [System.Windows.Automation.TreeScope]
-          $CT = [System.Windows.Automation.ControlType]
           $shots = Join-Path $env:RUNNER_TEMP 'smoke-screens'
           $copy = Join-Path $env:RUNNER_TEMP 'smoke-app'
           New-Item -ItemType Directory -Force $shots, $copy | Out-Null
           Copy-Item src\StatisticsAnalysisTool\bin\Release\publish\* $copy -Recurse
           $exe = Join-Path $copy 'StatisticsAnalysisTool.exe'
           $data = Join-Path $env:LOCALAPPDATA 'AlbionHubClient'
-          $linkZh = -join [char[]](0x8FDE, 0x63A5, 0x7F51, 0x7AD9, 0x8D26, 0x53F7)
 
           function Get-AppWindows($p) {
             $cond = New-Object System.Windows.Automation.PropertyCondition($AE::ProcessIdProperty, $p.Id)
@@ -106,19 +105,15 @@ jobs:
               $g.Dispose(); $bmp.Dispose()
             } catch { "Screenshot failed: $_" }
           }
-          function Find-All($root, $type) {
-            $cond = New-Object System.Windows.Automation.PropertyCondition($AE::ControlTypeProperty, $type)
-            @($root.FindAll($TS::Descendants, $cond))
-          }
 
           $p = $null
           try {
             # Run 1: fresh install.
             $p = Start-Process $exe -PassThru
-            $first = Wait-AppWindow $p 120 '?*'
-            "Run 1 first window: $($first.Current.Name)"
+            $first = Wait-AppWindow $p 120 'Setup guide*'
+            "Run 1 window: $($first.Current.Name)"
             Start-Sleep 3
-            Save-Screen '1-first-start.png'
+            Save-Screen '1-setup-guide.png'
             Stop-Process -Id $p.Id -Force; $p.WaitForExit(); Start-Sleep 2
 
             $settings = Get-ChildItem (Join-Path $data 'Instances') -Recurse -Filter Settings.json | Select-Object -First 1
@@ -126,30 +121,22 @@ jobs:
             $json = [System.IO.File]::ReadAllText($settings.FullName)
             $json = $json -replace '"HasCompletedFirstStartGuide"\s*:\s*false', '"HasCompletedFirstStartGuide": true'
             $json = $json -replace '"IsNpcapInfoDialogShownOnStart"\s*:\s*true', '"IsNpcapInfoDialogShownOnStart": false'
+            $json = $json -replace '"CurrentCultureIetfLanguageTag"\s*:\s*(null|"[^"]*")', '"CurrentCultureIetfLanguageTag": "en-US"'
             [System.IO.File]::WriteAllText($settings.FullName, $json)
 
-            # Run 2: must reach the main window and the AlbionHub tab.
+            # Run 2: guide done, language set; without game files it asks for the game folder.
             $p = Start-Process $exe -PassThru
-            $main = Wait-AppWindow $p 360 'AlbionHub Client*'
-            "Run 2 main window: $($main.Current.Name)"
+            $ask = Wait-AppWindow $p 240 'Select Albion Online main game folder*'
+            "Run 2 window: $($ask.Current.Name)"
             Start-Sleep 5
-            $tabs = Find-All $main $CT::TabItem
-            "Tabs: $(($tabs | ForEach-Object { $_.Current.Name }) -join ', ')"
-            $tab = $tabs | Where-Object { $_.Current.Name -eq 'AlbionHub' } | Select-Object -First 1
-            if (-not $tab) { throw 'No AlbionHub tab' }
-            $tab.GetCurrentPattern([System.Windows.Automation.SelectionItemPattern]::Pattern).Select()
-            Start-Sleep 4
-            $controls = @(Find-All $main $CT::Button) + @(Find-All $main $CT::CheckBox) | ForEach-Object { $_.Current.Name } | Where-Object { $_ }
-            "Controls: $($controls -join ' | ')"
-            Save-Screen '2-albionhub-tab.png'
-            if (-not ($controls | Where-Object { $_ -eq 'Connect account' -or $_ -eq $linkZh })) { throw 'The AlbionHub tab shows no link button' }
+            Save-Screen '2-game-folder.png'
             if ($p.HasExited) { throw "The app exited with code $($p.ExitCode)" }
             'Smoke test passed'
           } finally {
             Save-Screen '9-last.png'
             if ($p -and -not $p.HasExited) { Stop-Process -Id $p.Id -Force }
             Get-ChildItem $data -Recurse -Filter *.logs -ErrorAction SilentlyContinue | ForEach-Object {
-              "--- $($_.Name)"; Get-Content $_.FullName -Tail 60
+              "--- $($_.Name)"; Get-Content $_.FullName -Tail 40
             }
           }
 
@@ -195,6 +182,5 @@ jobs:
           name: AlbionHub Client ${{ steps.v.outputs.version }}
           body_path: docs/albionhub/release-notes.md
           files: |
-            AlbionHub-Client-v${{ steps.v.outputs.version }}-windows-x64.zip
             AlbionHub-Client-v${{ steps.v.outputs.version }}-windows-x64.exe
             SHA256SUMS.txt

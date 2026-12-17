@@ -22,10 +22,11 @@ AppSupportURL=https://albionhub.cn/client
 AppComments=Based on Statistics Analysis Tool by Triky313 (GPL-3.0)
 DefaultDirName={autopf}\AlbionHub Client
 DefaultGroupName={#MyAppName}
-UsePreviousAppDir=no
-DisableDirPage=no
+UsePreviousAppDir=yes
+DisableDirPage=auto
 DisableProgramGroupPage=yes
-PrivilegesRequired=admin
+; per-user install (no admin prompt), so the program can update itself silently
+PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma
@@ -37,7 +38,6 @@ RestartApplications=no
 OutputDir=..\..
 OutputBaseFilename=AlbionHub-Client-v{#MyAppVersion}-windows-x64
 SetupIconFile=..\..\src\StatisticsAnalysisTool\albionhub.ico
-LicenseFile=..\..\LICENSE
 VersionInfoVersion={#MyAppVersionInfo}
 VersionInfoProductVersion={#MyAppVersionInfo}
 VersionInfoProductName={#MyAppName}
@@ -47,9 +47,6 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
-
-[Dirs]
-Name: "{app}"; Permissions: users-modify
 
 [Files]
 Source: "..\..\src\StatisticsAnalysisTool\bin\Release\publish\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -62,3 +59,5 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; WorkingDi
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
+; an automatic update runs Setup silently: open the new version afterwards
+Filename: "{app}\{#MyAppExeName}"; Flags: nowait skipifnotsilent
