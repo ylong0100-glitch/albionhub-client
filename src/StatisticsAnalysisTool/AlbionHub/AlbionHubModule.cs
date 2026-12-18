@@ -413,6 +413,28 @@ public static class AlbionHubModule
         }
     }
 
+    /// <summary>This client's source code (GPL-3.0); the footer and the licence line in Settings link to it.</summary>
+    public const string SourceUrl = "https://github.com/ylong0100-glitch/albionhub-client";
+
+    /// <summary>A link of the footer or the licence line: an albionhub.cn page, or the source code.</summary>
+    public static void OpenLink(string url)
+    {
+        if (!string.Equals(url?.TrimEnd('/'), SourceUrl, StringComparison.OrdinalIgnoreCase))
+        {
+            OpenBrowser(url);
+            return;
+        }
+
+        try
+        {
+            Browser(SourceUrl);
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "Could not open the browser");
+        }
+    }
+
     private static bool IsNewer(string version)
     {
         return System.Version.TryParse(version, out var other)

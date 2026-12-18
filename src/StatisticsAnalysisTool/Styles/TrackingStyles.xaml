@@ -507,40 +507,7 @@
     <Style TargetType="fa:FontAwesomeImage" x:Key="Style.Party.Circle">
         <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.Text.2}" />
         <Setter Property="Icon" Value="SolidCircleUser" />
-        <Style.Triggers>
-            <DataTrigger Binding="{Binding Name}" Value="Dicky">
-                <Setter Property="Margin" Value="0,0,0,1" />
-                <Setter Property="ToolTip" Value="Dicky - Most luckiest bastard in game!" />
-                <Setter Property="Icon" Value="SolidPiggyBank" />
-                <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.Accent.Yellow.1}" />
-            </DataTrigger>
-
-            <DataTrigger Binding="{Binding Name}" Value="Triky313">
-                <Setter Property="Margin" Value="0,0,0,1" />
-                <Setter Property="ToolTip" Value="Aaron - Dev of this tool!" />
-                <Setter Property="Icon" Value="SolidFont" />
-                <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.Accent.Red.2}" />
-            </DataTrigger>
-
-            <DataTrigger Binding="{Binding Name}" Value="faxerix">
-                <Setter Property="Margin" Value="0,0,0,1" />
-                <Setter Property="ToolTip" Value="Emily!" />
-                <Setter Property="Icon" Value="SolidE" />
-                <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.MobType.Vanity}" />
-            </DataTrigger>
-
-            <DataTrigger Binding="{Binding Name}" Value="Rhaegaryn">
-                <Setter Property="Margin" Value="0,0,0,1" />
-                <Setter Property="ToolTip" Value="Rhaegaryn - Most dedicated contributor!" />
-                <Setter Property="Icon" Value="SolidStar" />
-                <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.Accent.Yellow.1}"/>
-                <Setter Property="Effect">
-                    <Setter.Value>
-                        <DropShadowEffect BlurRadius="5" ShadowDepth="0" Opacity="0.5" Color="{StaticResource Color.Accent.Yellow.2}"/>
-                    </Setter.Value>
-                </Setter>
-            </DataTrigger>
-        </Style.Triggers>
+        <!-- AlbionHub: no special icons and tooltips for SAT's author and his friends -->
     </Style>
 
     <DataTemplate DataType="{x:Type networkModel:PartyMemberCircle}">

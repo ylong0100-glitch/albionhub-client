@@ -22,8 +22,10 @@ public class FirstStartGuideViewModel : BaseViewModel
     private const int ServerStepIndex = 2;
     private const int TrackingModeStepIndex = 3;
     private const int NavigationTabsStepIndex = 4;
-    private const int DonationStepIndex = 5;
-    private const int TotalStepCount = 6;
+    // AlbionHub: no donation step (SAT asks for donations to its author there); the navigation tabs are the last step
+    private const int DonationStepIndex = -1;
+    private const int LastStepIndex = NavigationTabsStepIndex;
+    private const int TotalStepCount = 5;
 
     private bool _isMainGameFolderValid;
 
@@ -209,8 +211,8 @@ public class FirstStartGuideViewModel : BaseViewModel
     public Visibility TrackingModeStepVisibility => CurrentStepIndex == TrackingModeStepIndex ? Visibility.Visible : Visibility.Collapsed;
     public Visibility NavigationTabsStepVisibility => CurrentStepIndex == NavigationTabsStepIndex ? Visibility.Visible : Visibility.Collapsed;
     public Visibility DonationStepVisibility => CurrentStepIndex == DonationStepIndex ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility NextButtonVisibility => CurrentStepIndex < DonationStepIndex ? Visibility.Visible : Visibility.Collapsed;
-    public Visibility FinishButtonVisibility => CurrentStepIndex == DonationStepIndex ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility NextButtonVisibility => CurrentStepIndex < LastStepIndex ? Visibility.Visible : Visibility.Collapsed;
+    public Visibility FinishButtonVisibility => CurrentStepIndex == LastStepIndex ? Visibility.Visible : Visibility.Collapsed;
     public Visibility ErrorVisibility => string.IsNullOrWhiteSpace(ErrorMessage) ? Visibility.Collapsed : Visibility.Visible;
     public Visibility NpcapWarningVisibility => IsNpcapSelected && !string.IsNullOrWhiteSpace(NpcapWarningText) ? Visibility.Visible : Visibility.Collapsed;
     public Visibility NpcapDownloadLinkVisibility => IsNpcapSelected ? Visibility.Visible : Visibility.Collapsed;
@@ -222,7 +224,7 @@ public class FirstStartGuideViewModel : BaseViewModel
             return false;
         }
 
-        CurrentStepIndex = Math.Min(CurrentStepIndex + 1, DonationStepIndex);
+        CurrentStepIndex = Math.Min(CurrentStepIndex + 1, LastStepIndex);
         ErrorMessage = string.Empty;
         return true;
     }

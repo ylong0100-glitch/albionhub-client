@@ -21,7 +21,7 @@ public sealed class AlbionHubApi
     private readonly HttpClient _http;
 
     /// <summary>The AlbionHub part's own version (the site compares it); the release tag ah-vX.Y.Z must match.</summary>
-    public const string ModuleVersion = "1.0.3";
+    public const string ModuleVersion = "1.0.4";
 
     public static string Version => ModuleVersion;
 

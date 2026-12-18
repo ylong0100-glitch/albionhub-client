@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Navigation;
 
 namespace StatisticsAnalysisTool.AlbionHub;
 
@@ -35,11 +34,5 @@ public partial class AlbionHubControl : UserControl
     private async void Unlink_Click(object sender, RoutedEventArgs e)
     {
         await AlbionHubModule.UnlinkAsync();
-    }
-
-    private void Link_RequestNavigate(object sender, RequestNavigateEventArgs e)
-    {
-        AlbionHubModule.OpenBrowser(e.Uri.AbsoluteUri);
-        e.Handled = true;
     }
 }

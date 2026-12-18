@@ -5,14 +5,16 @@ using System.Globalization;
 namespace StatisticsAnalysisTool.AlbionHub;
 
 /// <summary>
-/// The AlbionHub page's words: from SAT's localization file when it has the key (zh-CN, en-US …), else built in here
-/// (Chinese when Windows or the chosen language is Chinese, English otherwise), so the page reads right even with an
-/// older localization file.
+/// AlbionHub's words (the AlbionHub page, the program's name in window titles, the tray and the footer): from SAT's
+/// localization file when it has the key (zh-CN, en-US …), else built in here (Chinese when Windows or the chosen
+/// language is Chinese, English otherwise), so the page reads right even with an older localization file.
+/// Public for x:Static in XAML.
 /// </summary>
-internal static class AlbionHubText
+public static class AlbionHubText
 {
     private static readonly Dictionary<string, (string Zh, string En)> Builtin = new()
     {
+        ["AH_APP_NAME"] = ("AlbionHub 客户端", "AlbionHub Client"),
         ["AH_TAB"] = ("AlbionHub", "AlbionHub"),
         ["AH_TITLE"] = ("连接 albionhub.cn", "Connect to albionhub.cn"),
         ["AH_INTRO"] = ("把游戏市场窗口里的挂单和你自己的买卖传到你在 albionhub.cn 的账号。只在亚服上传。", "Sends the orders in the game's market window and your own trades to your albionhub.cn account. Asia server only."),
@@ -54,8 +56,12 @@ internal static class AlbionHubText
         ["AH_UPDATE_PROGRESS"] = ("正在下载新版本 {0}：{1}%", "Downloading version {0}: {1}%"),
         ["AH_UPDATE_INSTALLING"] = ("正在安装 {0}，客户端马上自动重开", "Installing {0}; the client reopens by itself"),
         ["AH_UPDATE_FAILED"] = ("自动更新没成功，可以到 albionhub.cn/client 下载新版。", "The update failed; download the new version at albionhub.cn/client."),
-        ["AH_ABOUT"] = ("AlbionHub 客户端基于 Triky313 的 Statistics Analysis Tool 修改，按 GPL-3.0 发布，不提供任何担保。源码：", "AlbionHub Client is a modified Statistics Analysis Tool by Triky313, released under GPL-3.0 without any warranty. Source: "),
+        // GPL-3.0 notice (Settings page): the only place in the program that names the original author
+        ["AH_ABOUT"] = ("基于 Triky313 的 Statistics Analysis Tool 修改，按 GPL-3.0 开源，不提供任何担保。源码：", "Based on Triky313's Statistics Analysis Tool, open source under GPL-3.0, without any warranty. Source: "),
     };
+
+    /// <summary>「AlbionHub 客户端」 / "AlbionHub Client": window titles, the tray, the footer.</summary>
+    public static string AppName => Get("AH_APP_NAME");
 
     public static string Get(string key)
     {

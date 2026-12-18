@@ -392,24 +392,10 @@ public static class ApiController
         }
     }
 
-    public static async Task<List<Donation>> GetDonationsFromJsonAsync()
+    public static Task<List<Donation>> GetDonationsFromJsonAsync()
     {
-        var values = new List<Donation>();
-        var url = Settings.Default.DonationsUrl;
-
-        using var timeoutCts = CreateTimeout(600);
-
-        try
-        {
-            using var response = await ApiClient.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
-            return await DeserializeResponseAsync<List<Donation>>(response, timeoutCts.Token) ?? values;
-        }
-        catch (Exception e)
-        {
-            DebugConsole.WriteError(MethodBase.GetCurrentMethod()?.DeclaringType, e);
-            Log.Error(e, "{message}", MethodBase.GetCurrentMethod()?.DeclaringType);
-            return values;
-        }
+        // AlbionHub: no donation list from upstream SAT's GitHub (this build has no donation page)
+        return Task.FromResult(new List<Donation>());
     }
 
     private static HttpClient CreateHttpClient()

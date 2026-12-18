@@ -63,27 +63,27 @@
       "tuv": [
         {
           "lang": "de-DE",
-          "seg": "Startet das Statistics Analysis Tool automatisch nach der Windows-Anmeldung."
+          "seg": "Startet AlbionHub Client automatisch nach der Windows-Anmeldung."
         },
         {
           "lang": "en-US",
-          "seg": "Starts Statistics Analysis Tool automatically after you sign in to Windows."
+          "seg": "Starts AlbionHub Client automatically after you sign in to Windows."
         },
         {
           "lang": "es-ES",
-          "seg": "Inicia Statistics Analysis Tool automáticamente después de iniciar sesión en Windows."
+          "seg": "Inicia AlbionHub Client automáticamente después de iniciar sesión en Windows."
         },
         {
           "lang": "fr-FR",
-          "seg": "Lance automatiquement l'outil d'analyse statistique une fois que vous vous êtes connecté à Windows."
+          "seg": "Lance automatiquement AlbionHub Client une fois que vous vous êtes connecté à Windows."
         },
         {
           "lang": "ja-JP",
-          "seg": "Windowsにサインインした際、Statistics Analysis Toolを自動的に開始します。"
+          "seg": "Windowsにサインインした際、AlbionHub Clientを自動的に開始します。"
         },
         {
           "lang": "tr-TR",
-          "seg": "Windows'e giriş yaptıktan sonra otomatik olarak Starts Statistics Analysis Tool'u başlatır."
+          "seg": "Windows'e giriş yaptıktan sonra AlbionHub Client uygulamasını otomatik olarak başlatır."
         }
       ]
     },
@@ -556,27 +556,31 @@
       "tuv": [
         {
           "lang": "de-DE",
-          "seg": "Das Statistics Analysis Tool läuft weiterhin im Infobereich."
+          "seg": "AlbionHub Client läuft weiterhin im Infobereich."
         },
         {
           "lang": "en-US",
-          "seg": "Statistics Analysis Tool continues to run in the notification area."
+          "seg": "AlbionHub Client continues to run in the notification area."
         },
         {
           "lang": "es-ES",
-          "seg": "Statistics Analysis Tool continúa ejecutándose en el área de notificación."
+          "seg": "AlbionHub Client continúa ejecutándose en el área de notificación."
         },
         {
           "lang": "fr-FR",
-          "seg": "Statistics Analysis Tool continue de fonctionner dans la zone de notification."
+          "seg": "AlbionHub Client continue de fonctionner dans la zone de notification."
         },
         {
           "lang": "ja-JP",
-          "seg": "Statistics Analysis Tool はバックグラウンド（システムトレイ）で実行され続けます。"
+          "seg": "AlbionHub Client はバックグラウンド（システムトレイ）で実行され続けます。"
         },
         {
           "lang": "tr-TR",
-          "seg": "Statistics Analysis Tool hala bildirim altyapısında çalışmaktadır."
+          "seg": "AlbionHub Client hala bildirim altyapısında çalışmaktadır."
+        },
+        {
+          "lang": "zh-CN",
+          "seg": "AlbionHub 客户端仍在通知区域运行。"
         }
       ]
     },
@@ -18329,7 +18333,7 @@
         },
         {
           "lang": "pt-BR",
-          "seg": "Para aparecer o dano de outros jogadores ser reconhecido, o StatisticsAnalysisTool primeiro precisa ser ativada e então você deve sair e entrar do grupo."
+          "seg": "Para aparecer o dano de outros jogadores ser reconhecido, a ferramenta primeiro precisa ser ativada e então você deve sair e entrar do grupo."
         },
         {
           "lang": "ru-RU",
@@ -19018,7 +19022,7 @@
         },
         {
           "lang": "pt-BR",
-          "seg": "Diretório do StatisticsAnalysisTool"
+          "seg": "Diretório do AlbionHub Client"
         },
         {
           "lang": "ru-RU",
@@ -19071,7 +19075,7 @@
         },
         {
           "lang": "pt-BR",
-          "seg": "Abrir Diretório do StatisticsAnalysisTool"
+          "seg": "Abrir Diretório do AlbionHub Client"
         },
         {
           "lang": "ru-RU",
@@ -37032,7 +37036,7 @@
         },
         {
           "lang": "pt-BR",
-          "seg": "Se as armas certas não forem exibidas no medidor de dano, isso geralmente se deve aos arquivos ItemList.json e Items.json desatualizados. Exclua manualmente esses arquivos da pasta do StatisticsAnalysis e reinicie o StatisticsAnalysisTool, então a versão mais recente dos arquivos será baixada e tudo deve funcionar normalmente."
+          "seg": "Se as armas certas não forem exibidas no medidor de dano, isso geralmente se deve aos arquivos ItemList.json e Items.json desatualizados. Exclua manualmente esses arquivos da pasta do AlbionHub Client e reinicie o AlbionHub Client, então a versão mais recente dos arquivos será baixada e tudo deve funcionar normalmente."
         },
         {
           "lang": "ru-RU",
@@ -38298,7 +38302,7 @@
         },
         {
           "lang": "ru-RU",
-          "seg": "Путь к приложению, запускаемому вместе с SAT"
+          "seg": "Путь к приложению, запускаемому вместе с AlbionHub Client"
         },
         {
           "lang": "tr-TR",

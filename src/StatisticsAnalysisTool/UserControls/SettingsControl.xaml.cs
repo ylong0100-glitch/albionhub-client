@@ -99,7 +99,7 @@ public partial class SettingsControl
 
     private void OpenDebugConsole_Click(object sender, RoutedEventArgs e)
     {
-        DebugConsole.Attach("SAT Debug Console");
+        DebugConsole.Attach("AlbionHub Debug Console");
         var args = _settingsWindowViewModel.DebugConsoleFilter;
         DebugConsole.Configure(args);
     }

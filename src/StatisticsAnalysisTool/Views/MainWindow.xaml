@@ -11,7 +11,7 @@
         xmlns:glob="clr-namespace:System.Globalization;assembly=System.Runtime"
         mc:Ignorable="d"
         d:DesignHeight="850" d:DesignWidth="1150"
-        Title="AlbionHub Client - Statistics Analysis Tool"
+        Title="{x:Static albionHub:AlbionHubText.AppName}"
         Closing="MainWindow_OnClosing"
         d:DataContext="{d:DesignInstance Type=viewModels:MainWindowViewModel}"
         Style="{StaticResource MainWindowStyle}">
@@ -69,7 +69,7 @@
                 </Grid.ColumnDefinitions>
                 <Image Grid.Column="0" Style="{StaticResource Image.ToolIcon}" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Height="38">
-                    <Label Content="AlbionOnline - STATISTICS ANALYSIS TOOL" Style="{StaticResource MainWindow.Title}" />
+                    <Label Content="{x:Static albionHub:AlbionHubText.AppName}" Style="{StaticResource MainWindow.Title}" />
                     <Grid Visibility="{Binding UnsupportedOsVisibility, FallbackValue=Collapsed}"
                           Height="20" Width="20" VerticalAlignment="Center" ToolTip="{Binding Translation.UnsupportedOs, FallbackValue='UNSUPPORTED_OS'}">
                         <fa:FontAwesomeImage Icon="SolidTriangleExclamation" Foreground="{StaticResource SolidColorBrush.Accent.Red.3}" />
@@ -277,16 +277,7 @@
                     <userControls:PlayerInformationControl />
                 </Grid>
             </TabItem>
-            <TabItem Style="{StaticResource ItemContainerDonationStyle}" Header="{Binding Translation.Donations, FallbackValue=DONATIONS}" Tag="pack://application:,,,/Assets/Navigation/money.png">
-                <Grid Style="{StaticResource TabItemGridStyle}">
-                    <userControls:DonationControl />
-                </Grid>
-            </TabItem>
-            <TabItem Style="{StaticResource ItemContainerThanksStyle}" Header="{Binding Translation.Thanks, FallbackValue=THANKS}" Tag="pack://application:,,,/Assets/heart.png">
-                <Grid Style="{StaticResource TabItemGridStyle}">
-                    <userControls:ThanksControl />
-                </Grid>
-            </TabItem>
+            <!-- AlbionHub: no Donations (SAT's author's donation list) and no Thanks pages -->
             <TabItem Header="{Binding Translation.Settings, FallbackValue=SETTINGS}" Tag="pack://application:,,,/Assets/Navigation/setting.png">
                 <Grid Style="{StaticResource TabItemGridStyle}">
                     <userControls:SettingsControl />
@@ -294,7 +285,7 @@
             </TabItem>
         </TabControl>
 
-        <userControls:FooterControl VerticalAlignment="Bottom" Height="40" />
+        <albionHub:AlbionHubFooter VerticalAlignment="Bottom" Height="40" />
         <StackPanel Orientation="Vertical" VerticalAlignment="Bottom">
             <userControls:ErrorBarControl VerticalAlignment="Bottom" Visibility="{Binding ErrorBarVisibility, FallbackValue=Collapsed}" ErrorText="{Binding ErrorBarText}" ErrorException="{Binding ErrorBarException}" />
             <userControls:WarningBarControl VerticalAlignment="Bottom" Visibility="{Binding WarningBarVisibility, FallbackValue=Collapsed}" WarningText="{Binding WarningBarText}" />

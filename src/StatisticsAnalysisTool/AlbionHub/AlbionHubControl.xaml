@@ -125,12 +125,7 @@
                                Visibility="{Binding Status.EncryptedVisible, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
                 </Grid>
             </Border>
-
-            <!-- GPL-3.0: modified program, no warranty, where the source is -->
-            <TextBlock Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" Margin="4,6,4,0">
-                <Run Text="{Binding T[AH_ABOUT], Mode=OneWay}" />
-                <Hyperlink NavigateUri="https://albionhub.cn/client" RequestNavigate="Link_RequestNavigate">albionhub.cn/client</Hyperlink>
-            </TextBlock>
+            <!-- the GPL-3.0 line is on the Settings page (AlbionHubLicenseLine) -->
         </StackPanel>
     </ScrollViewer>
 </UserControl>

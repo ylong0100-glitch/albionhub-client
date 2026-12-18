@@ -60,7 +60,7 @@ public partial class App
 
             if (SettingsController.CurrentSettings.IsOpenDebugConsoleWhenStartingTheToolChecked)
             {
-                DebugConsole.Attach("SAT Debug Console");
+                DebugConsole.Attach("AlbionHub Debug Console");
                 DebugConsole.Configure(SettingsController.CurrentSettings.DebugConsoleFilter);
             }
 
@@ -154,7 +154,7 @@ public partial class App
             try
             {
                 Log.Fatal(ex, "An unexpected fatal error has occurred.");
-                MessageBox.Show("An unexpected error has occurred.", "Statistics Analysis Tool", MessageBoxButton.OK, MessageBoxImage.Error);
+                MessageBox.Show("An unexpected error has occurred.", "AlbionHub Client", MessageBoxButton.OK, MessageBoxImage.Error);
             }
             finally
             {

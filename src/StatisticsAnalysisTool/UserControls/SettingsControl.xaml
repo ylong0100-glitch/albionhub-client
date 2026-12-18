@@ -6,6 +6,7 @@
              xmlns:viewModels="clr-namespace:StatisticsAnalysisTool.ViewModels"
              xmlns:common="clr-namespace:StatisticsAnalysisTool.Common"
              xmlns:validation="clr-namespace:StatisticsAnalysisTool.Common.Validation"
+             xmlns:albionHub="clr-namespace:StatisticsAnalysisTool.AlbionHub"
              mc:Ignorable="d"
              d:DesignHeight="1400"
              d:DesignWidth="1100"
@@ -33,6 +34,7 @@
 
                         <Button Content="{Binding Translation.CheckForUpdate, FallbackValue=CHECK__FOR__UPDATE}"
                                 Height="40" Margin="10,10,10,10" HorizontalAlignment="Stretch" FontWeight="SemiBold" Click="CheckForUpdate_Click" />
+                        <albionHub:AlbionHubLicenseLine Margin="14,0,14,0" />
 
                         <Grid Margin="14,12,14,4">
                             <Grid.ColumnDefinitions>

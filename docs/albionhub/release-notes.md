@@ -11,4 +11,6 @@ AlbionHub 客户端：基于 Statistics Analysis Tool（Triky313，GPL-3.0）。
 
 1.0.3：自动更新下载被打断后接着下，不再从头开始，也不再有 30 分钟的限制；下载时 AlbionHub 页显示进度（百分比）。
 
+1.0.4：窗口标题和底部显示「AlbionHub 客户端」和版本号，底部链接本站和源码；去掉捐赠页、鸣谢页和设置指南最后的捐赠一步，也不再下载捐赠名单；GPL-3.0 说明在设置页。
+
 使用说明：https://albionhub.cn/client
