@@ -37,6 +37,12 @@ public sealed class AlbionHubViewModel : BaseViewModel
         set { S.UploadTrades = value; S.Save(); OnPropertyChanged(); }
     }
 
+    public bool UploadStats
+    {
+        get => S.UploadStats;
+        set { S.UploadStats = value; S.Save(); OnPropertyChanged(); }
+    }
+
     public bool Premium
     {
         get => S.Premium;

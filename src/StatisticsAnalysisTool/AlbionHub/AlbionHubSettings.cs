@@ -25,6 +25,9 @@ public sealed class AlbionHubSettings
 
     public bool UploadTrades { get; set; } = true;
 
+    /// <summary>我的数据: fame, silver, dungeons, gathering and fights, only for the account (PlayStats).</summary>
+    public bool UploadStats { get; set; } = true;
+
     /// <summary>尊享特权: sales tax 4% instead of 8% in the 投资账本.</summary>
     public bool Premium { get; set; } = true;
 

@@ -365,6 +365,9 @@ public sealed class CombatEventTracker(TrackingController trackingController)
         _combatEvents.Add(_activeCombatEvent);
     }
 
+    /// <summary>AlbionHub: a fight that just ended.</summary>
+    public static event Action<CombatEvent> FightEnded;
+
     private void EndActiveCombatEvent()
     {
         if (_activeCombatEvent == null)
@@ -372,8 +375,10 @@ public sealed class CombatEventTracker(TrackingController trackingController)
             return;
         }
 
+        var ended = _activeCombatEvent;
         _activeCombatEvent.End(DateTime.UtcNow);
         _activeCombatEvent = null;
+        FightEnded?.Invoke(ended);
     }
 
     private void AddKnownParticipant(long objectId, PlayerGameObject player, CombatMobCacheEntry mob)

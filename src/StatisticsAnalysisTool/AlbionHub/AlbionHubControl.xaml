@@ -81,6 +81,12 @@
                             <TextBlock Text="{Binding T[AH_TRADE_HINT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
                         </StackPanel>
                     </CheckBox>
+                    <CheckBox IsChecked="{Binding UploadStats}" Margin="0,0,0,14" Style="{StaticResource Settings.OptionCheckBox}">
+                        <StackPanel>
+                            <TextBlock Text="{Binding T[AH_STATS]}" Style="{StaticResource Settings.OptionTitle}" />
+                            <TextBlock Text="{Binding T[AH_STATS_HINT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
+                        </StackPanel>
+                    </CheckBox>
                     <CheckBox IsChecked="{Binding Premium}" Margin="0,0,0,14" Style="{StaticResource Settings.OptionCheckBox}">
                         <TextBlock Text="{Binding T[AH_PREMIUM]}" Style="{StaticResource Settings.OptionTitle}" />
                     </CheckBox>
@@ -115,7 +121,7 @@
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Status.Server}" Style="{StaticResource Settings.OptionTitle}" />
                     <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding T[AH_SENT]}" Style="{StaticResource Settings.DescriptionText}" />
                     <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Settings.OptionTitle}">
-                        <Run Text="{Binding Status.ScansSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_SCANS_SENT], Mode=OneWay}" /> · <Run Text="{Binding Status.TradesSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_TRADES_SENT], Mode=OneWay}" />
+                        <Run Text="{Binding Status.ScansSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_SCANS_SENT], Mode=OneWay}" /> · <Run Text="{Binding Status.TradesSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_TRADES_SENT], Mode=OneWay}" /> · <Run Text="{Binding Status.StatsSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_STATS_SENT], Mode=OneWay}" />
                     </TextBlock>
                     <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding T[AH_WAITING]}" Style="{StaticResource Settings.DescriptionText}" />
                     <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Status.Waiting}" Style="{StaticResource Settings.OptionTitle}" />

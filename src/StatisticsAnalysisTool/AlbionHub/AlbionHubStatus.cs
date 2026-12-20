@@ -23,6 +23,9 @@ public sealed class AlbionHubStatus : BaseViewModel
 
     public int TradesSent { get; set { field = value; OnPropertyChanged(); } }
 
+    /// <summary>我的数据: rows of play numbers sent (hours, runs, fights, gathering).</summary>
+    public int StatsSent { get; set { field = value; OnPropertyChanged(); } }
+
     public int Waiting { get; set { field = value; OnPropertyChanged(); } }
 
     public DateTime? LastUpload { get; set { field = value; OnPropertyChanged(); OnPropertyChanged(nameof(LastUploadText)); } }
@@ -51,4 +54,6 @@ public sealed class AlbionHubStatus : BaseViewModel
     public bool TradesOff { get; set; }
 
     public bool WhereOff { get; set; }
+
+    public bool StatsOff { get; set; }
 }

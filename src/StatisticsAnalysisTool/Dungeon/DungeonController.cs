@@ -126,6 +126,9 @@ public sealed class DungeonController(TrackingController trackingController, Mai
         });
     }
 
+    /// <summary>AlbionHub: a run that just ended (status Done).</summary>
+    public static event Action<DungeonBaseFragment> DungeonFinished;
+
     private async Task CompleteActiveDungeonsAsync()
     {
         var activeDungeons = mainWindowViewModel.DungeonBindings.Dungeons
@@ -140,6 +143,7 @@ public sealed class DungeonController(TrackingController trackingController, Mai
         {
             dungeon.EndTimer();
             dungeon.Status = DungeonStatus.Done;
+            DungeonFinished?.Invoke(dungeon);
         }
 
         await SaveInFileAfterExceedingLimit(NumberOfDungeonsUntilSaved);

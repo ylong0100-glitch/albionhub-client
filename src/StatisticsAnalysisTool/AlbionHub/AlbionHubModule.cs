@@ -32,6 +32,7 @@ public static class AlbionHubModule
 
     private static AlbionHubApi Api => _api ??= new AlbionHubApi(Settings);
     private static UploadQueue _queue;
+    private static PlayStats _play;
 
     // 你在这里: the newest map waits here; one sender at a time, so an older map never lands after a newer one
     private static readonly object WhereLock = new();
@@ -76,6 +77,20 @@ public static class AlbionHubModule
                 tracking.ClusterController.OnChangeCluster += cluster => QueueWhere(cluster?.Index, cluster?.UniqueName);
             }
 
+            // 我的数据: the player's own fame, silver, dungeons, gathering and fights
+            _play = new PlayStats(Api, Settings, Status)
+            {
+                Allowed = () => Status.Linked && Settings.UploadStats && !Status.StatsOff && IsAsia(),
+                Who = Who,
+                LocalObjectId = () => _tracking?.EntityController?.LocalUserData?.UserObjectId,
+                Unlinked = () => SetUnlinked(AlbionHubText.Get("AH_MSG_UNLINKED")),
+            };
+            StatisticsAnalysisTool.Models.DashboardStatistics.EntryAdded += _play.OnEntry;
+            StatisticsAnalysisTool.DamageMeter.CombatEventTracker.FightEnded += _play.OnFight;
+            StatisticsAnalysisTool.Dungeon.DungeonController.DungeonFinished += _play.OnDungeon;
+            StatisticsAnalysisTool.Gathering.GatheringController.GatheredClosed += _play.OnGathered;
+            _play.Start();
+
             if (ServiceLocator.IsServiceInDictionary<AlbionServerDetectionService>())
             {
                 var servers = ServiceLocator.Resolve<AlbionServerDetectionService>();
@@ -107,6 +122,7 @@ public static class AlbionHubModule
     {
         _pairing?.Cancel();
         _queue?.Stop(TimeSpan.FromSeconds(3));
+        _play?.Stop(TimeSpan.FromSeconds(3));
     }
 
     private static bool IsAsia()
@@ -151,6 +167,7 @@ public static class AlbionHubModule
                 Status.ScansOff = tooOld || config.Bool("upload", "scan") == false;
                 Status.TradesOff = tooOld || config.Bool("upload", "trade") == false;
                 Status.WhereOff = tooOld || config.Bool("upload", "where") == false;
+                Status.StatsOff = tooOld || config.Bool("upload", "stats") == false;
 
                 // a newer version installs itself; the program closes and reopens
                 if (await TryUpdateAsync(config))
@@ -375,6 +392,7 @@ public static class AlbionHubModule
                     Status.ScansOff = true;
                     Status.TradesOff = true;
                     Status.WhereOff = true;
+                    Status.StatsOff = true;
                     Status.Message = AlbionHubText.Get("AH_TOO_OLD");
                 }
             }

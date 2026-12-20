@@ -257,6 +257,9 @@ public class GatheringController(TrackingController trackingController, MainWind
         });
     }
 
+    /// <summary>AlbionHub: the resources gathered on a map, closed when the player left it.</summary>
+    public static event Action<IReadOnlyList<Gathered>> GatheredClosed;
+
     public async Task SetGatheredResourcesClosedAsync()
     {
         await Application.Current.Dispatcher.InvokeAsync(() =>
@@ -265,6 +268,11 @@ public class GatheringController(TrackingController trackingController, MainWind
             foreach (Gathered gathered in notClosedGathered)
             {
                 gathered.IsClosed = true;
+            }
+
+            if (notClosedGathered.Count > 0)
+            {
+                GatheredClosed?.Invoke(notClosedGathered);
             }
         });
     }

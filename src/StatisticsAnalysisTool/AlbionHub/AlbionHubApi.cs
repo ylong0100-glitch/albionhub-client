@@ -21,7 +21,7 @@ public sealed class AlbionHubApi
     private readonly HttpClient _http;
 
     /// <summary>The AlbionHub part's own version (the site compares it); the release tag ah-vX.Y.Z must match.</summary>
-    public const string ModuleVersion = "1.0.4";
+    public const string ModuleVersion = "1.0.5";
 
     public static string Version => ModuleVersion;
 
@@ -159,6 +159,17 @@ public sealed class AlbionHubApi
     {
         var req = Authed(HttpMethod.Post, "/api/client/v1/where", token);
         req.Content = Json(new { zone, name, server = "asia" });
+        return SendAsync(req, ct);
+    }
+
+    /// <summary>我的数据: one batch of the player's own play numbers (PlayStats), the JSON already gzipped.</summary>
+    public Task<Answer> StatsAsync(string token, byte[] gzippedJson, CancellationToken ct)
+    {
+        var req = Authed(HttpMethod.Post, "/api/client/v1/stats", token);
+        var content = new ByteArrayContent(gzippedJson);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        content.Headers.ContentEncoding.Add("gzip");
+        req.Content = content;
         return SendAsync(req, ct);
     }
 

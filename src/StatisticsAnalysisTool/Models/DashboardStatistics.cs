@@ -87,6 +87,9 @@ public class DashboardStatistics
         }
     }
 
+    /// <summary>AlbionHub: each entry added while the game runs (entries loaded from file do not come here).</summary>
+    public static event Action<StatisticEntry> EntryAdded;
+
     public void Add(StatisticEntry entry)
     {
         if (entry == null)
@@ -99,6 +102,8 @@ public class DashboardStatistics
             Entries.Add(entry);
             RemoveExpiredDataIfRequiredInternal(entry.OccurredAtUtc);
         }
+
+        EntryAdded?.Invoke(entry);
     }
 
     public bool TryAddCombatLootValue(
