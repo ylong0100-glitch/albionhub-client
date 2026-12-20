@@ -20,7 +20,17 @@ namespace StatisticsAnalysisTool.AlbionHub;
 /// </summary>
 public static class AlbionHubUpdater
 {
-    public sealed record Offer(string Version, string Url, string Sha256, long Size);
+    /// <summary>
+    /// Mirror (1.0.5): the same installer on the GitHub release, tried first; the site's line is shared and slow at busy
+    /// times. The SHA-256 from albionhub.cn is checked whichever source sent the bytes.
+    /// </summary>
+    public sealed record Offer(string Version, string Url, string Sha256, long Size, string Mirror = null);
+
+    /// <summary>The only place a mirror may point: this program's own GitHub releases.</summary>
+    internal const string MirrorPrefix = "https://github.com/ylong0100-glitch/albionhub-client/releases/download/";
+
+    /// <summary>Tries that go to the mirror before the site.</summary>
+    internal const int MirrorTries = 2;
 
     private const long MaxBytes = 400L * 1024 * 1024;
     private const string InstallerArgs = "/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /CLOSEAPPLICATIONS /SP-";
@@ -42,6 +52,11 @@ public static class AlbionHubUpdater
         var url = config.Str("update", "url");
         var sha256 = config.Str("update", "sha256");
         var size = config.Long("update", "size") ?? 0;
+        var mirror = config.Str("update", "mirror");
+        if (mirror != null && (!mirror.StartsWith(MirrorPrefix, StringComparison.Ordinal) || !Uri.TryCreate(mirror, UriKind.Absolute, out _)))
+        {
+            mirror = null;
+        }
 
         if (!IsNewer(version)
             || string.IsNullOrEmpty(url) || !AlbionHubSettings.IsAllowedSite(url)
@@ -51,7 +66,7 @@ public static class AlbionHubUpdater
             return null;
         }
 
-        return new Offer(version, url, sha256, size);
+        return new Offer(version, url, sha256, size, mirror);
     }
 
     public static bool IsNewer(string version)
@@ -160,10 +175,12 @@ public static class AlbionHubUpdater
         {
             try
             {
-                await DownloadRestAsync(offer, part, percent).ConfigureAwait(false);
+                // the mirror first, then the site; the .part file carries over (the same bytes either way)
+                var url = offer.Mirror != null && attempt <= MirrorTries ? offer.Mirror : offer.Url;
+                await DownloadRestAsync(offer, url, part, percent).ConfigureAwait(false);
                 break;
             }
-            catch (Exception e) when (e is not InvalidDataException && attempt < 6)
+            catch (Exception e) when (e is not InvalidDataException && attempt < 6 + (offer.Mirror != null ? MirrorTries : 0))
             {
                 Log.Information("AlbionHub update: download try {Attempt} stopped ({Error}); trying again", attempt, e.Message);
                 await Task.Delay(RetryDelay * attempt).ConfigureAwait(false);
@@ -193,7 +210,7 @@ public static class AlbionHubUpdater
     }
 
     /// <summary>One try: asks for the bytes the .part file does not have yet and appends them.</summary>
-    private static async Task DownloadRestAsync(Offer offer, string part, Action<int> percent)
+    private static async Task DownloadRestAsync(Offer offer, string url, string part, Action<int> percent)
     {
         var have = File.Exists(part) ? new FileInfo(part).Length : 0;
         if (have > offer.Size)
@@ -208,7 +225,7 @@ public static class AlbionHubUpdater
         }
 
         using var stall = new CancellationTokenSource(StallTimeout);
-        using var req = new HttpRequestMessage(HttpMethod.Get, offer.Url);
+        using var req = new HttpRequestMessage(HttpMethod.Get, url);
         if (have > 0)
         {
             req.Headers.Range = new RangeHeaderValue(have, null);

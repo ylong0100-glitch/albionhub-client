@@ -9,6 +9,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 
@@ -121,6 +122,37 @@ public class AlbionHubUpdaterTests
 
         TargetIsTheInstaller().Should().BeTrue();
         good.Requests.Should().Equal("ok from=2953125");
+    }
+
+    [Test]
+    public async Task TriesTheMirrorFirstThenTheSite()
+    {
+        using var mirror = new FakeServer(_body, "cut", "cut");
+        using var site = new FakeServer(_body, "ok");
+
+        await AlbionHubUpdater.DownloadAsync(OfferFrom(site) with { Mirror = mirror.Url }, Target);
+
+        TargetIsTheInstaller().Should().BeTrue();
+        mirror.Requests.Should().Equal("cut from=0", "cut from=1500000");
+        site.Requests.Should().Equal("ok from=2250000");
+    }
+
+    [Test]
+    public void TakesAMirrorOnlyFromItsOwnGitHubReleases()
+    {
+        AlbionHubUpdater.Offer ReadWith(string mirror) => AlbionHubUpdater.Read(new AlbionHubApi.Answer(200, new JsonObject
+        {
+            ["update"] = new JsonObject
+            {
+                ["version"] = "9.9.9", ["url"] = "https://albionhub.cn/api/client/v1/download/AlbionHub-Client-v9.9.9-windows-x64.exe",
+                ["sha256"] = _sha, ["size"] = _body.Length, ["mirror"] = mirror,
+            },
+        }));
+
+        var github = AlbionHubUpdater.MirrorPrefix + "ah-v9.9.9/AlbionHub-Client-v9.9.9-windows-x64.exe";
+        ReadWith(github)!.Mirror.Should().Be(github);
+        ReadWith("https://example.com/AlbionHub-Client-v9.9.9-windows-x64.exe")!.Mirror.Should().BeNull();
+        ReadWith(null)!.Mirror.Should().BeNull();
     }
 
     /// <summary>
