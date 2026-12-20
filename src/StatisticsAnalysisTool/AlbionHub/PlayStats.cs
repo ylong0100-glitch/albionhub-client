@@ -11,6 +11,7 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -227,7 +228,8 @@ public sealed class PlayStats
             var start = Ms(x.EnterDungeonFirstTime);
             var row = new JsonObject
             {
-                ["ref"] = $"{x.Mode}-{x.MainMapIndex}-{start}",
+                // map names may start with @ (instances); the site takes letters, digits and _ . : - in a ref
+                ["ref"] = Regex.Replace($"{x.Mode}-{x.MainMapIndex}-{start}", @"[^\w.:\-]", "_"),
                 ["at"] = start,
                 ["secs"] = x.TotalRunTimeInSeconds,
                 ["mode"] = x.Mode.ToString(),
