@@ -140,14 +140,15 @@ public class AlbionHubUpdaterTests
     [Test]
     public void TakesAMirrorOnlyFromItsOwnGitHubReleases()
     {
-        AlbionHubUpdater.Offer ReadWith(string mirror) => AlbionHubUpdater.Read(new AlbionHubApi.Answer(200, new JsonObject
+        // parsed from text like the real config (a JsonValue made from a C# int does not read back as a long)
+        AlbionHubUpdater.Offer ReadWith(string mirror) => AlbionHubUpdater.Read(new AlbionHubApi.Answer(200, JsonNode.Parse(new JsonObject
         {
             ["update"] = new JsonObject
             {
                 ["version"] = "9.9.9", ["url"] = "https://albionhub.cn/api/client/v1/download/AlbionHub-Client-v9.9.9-windows-x64.exe",
                 ["sha256"] = _sha, ["size"] = _body.Length, ["mirror"] = mirror,
             },
-        }));
+        }.ToJsonString())));
 
         var github = AlbionHubUpdater.MirrorPrefix + "ah-v9.9.9/AlbionHub-Client-v9.9.9-windows-x64.exe";
         ReadWith(github)!.Mirror.Should().Be(github);
