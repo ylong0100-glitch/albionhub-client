@@ -87,14 +87,8 @@
                             <TextBlock Text="{Binding T[AH_STATS_HINT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
                         </StackPanel>
                     </CheckBox>
-                    <CheckBox IsChecked="{Binding Premium}" Margin="0,0,0,14" Style="{StaticResource Settings.OptionCheckBox}">
+                    <CheckBox IsChecked="{Binding Premium}" Margin="0,0,0,10" Style="{StaticResource Settings.OptionCheckBox}">
                         <TextBlock Text="{Binding T[AH_PREMIUM]}" Style="{StaticResource Settings.OptionTitle}" />
-                    </CheckBox>
-                    <CheckBox IsChecked="{Binding ShareWhere}" Margin="0,0,0,10" Style="{StaticResource Settings.OptionCheckBox}">
-                        <StackPanel>
-                            <TextBlock Text="{Binding T[AH_WHERE]}" Style="{StaticResource Settings.OptionTitle}" />
-                            <TextBlock Text="{Binding T[AH_WHERE_HINT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
-                        </StackPanel>
                     </CheckBox>
                 </StackPanel>
             </Border>

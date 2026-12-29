@@ -48,19 +48,4 @@ public sealed class AlbionHubViewModel : BaseViewModel
         get => S.Premium;
         set { S.Premium = value; S.Save(); OnPropertyChanged(); }
     }
-
-    public bool ShareWhere
-    {
-        get => S.ShareWhere;
-        set
-        {
-            S.ShareWhere = value;
-            S.Save();
-            OnPropertyChanged();
-            if (value)
-            {
-                AlbionHubModule.SendCurrentWhere();
-            }
-        }
-    }
 }

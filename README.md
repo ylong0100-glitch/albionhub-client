@@ -11,9 +11,9 @@
 | 市场挂单：物品、品质、城市、卖单/买单、价格、数量 | 你在游戏里打开市场时的列表 | 「私人数据」开着：只有你；关掉：补进公开价格（不带你的名字） |
 | 你的买卖：卖单/买单成交或过期、直接买卖 | SAT 的交易追踪（交易邮件要在游戏里点开一次） | 只有你，记进投资账本 |
 | 角色 id、角色名、公会名 | 游戏登录信息 | 只有你（区分你的角色） |
-| 你现在在哪张图（地图 id 和名字） | 每次进一张新地图 | 只有你：首页地图的导航路线标出你在哪。网站只在内存里留最后一张，30 分钟后清掉；程序里「在网站地图上显示我在哪张图」可以关掉 |
+| 你的游戏数据：每小时的声望、银币等收益（按野外、地下城、阿瓦隆之路等内容汇总），地下城的类型、等阶、用时、收益和队伍人数，战斗中你自己的伤害和治疗，采集的物品和数量 | SAT 的统计，每 5 分钟一次 | 只有你：网站「我的数据」。程序里「上传我的游戏数据」可以关掉 |
 
-不传：挂单人的名字、聊天、别的玩家的名字和位置、你走过的路（只有当前这一张图）、阿瓦隆之路的连接、战斗数据。只在亚服上传；没连接账号时什么都不传。上传地址固定为 albionhub.cn，令牌用 Windows 的 DPAPI 加密存在本机（`%LOCALAPPDATA%\AlbionHubClient\token.bin`），只能上传、不能读取账号里的数据。在网站「我的 → 客户端」或程序里点「断开」都能立刻作废令牌。
+不传：你在哪张图、坐标和走过的路（1.0.6 起，挂单和买卖只带市场所在的城市），阿瓦隆之路的名字和连接，挂单人的名字，聊天，别的玩家的名字和位置。只在亚服上传；没连接账号时什么都不传。上传地址固定为 albionhub.cn，令牌用 Windows 的 DPAPI 加密存在本机（`%LOCALAPPDATA%\AlbionHubClient\token.bin`），只能上传、不能读取账号里的数据。在网站「我的 → 客户端」或程序里点「断开」都能立刻作废令牌。
 
 ## 安装
 
@@ -57,7 +57,7 @@ dotnet test src/StatisticsAnalysisTool.UnitTests/StatisticsAnalysisTool.UnitTest
 
 发布：版本号写在 `AlbionHubApi.ModuleVersion`，推送同号的标签 `ah-vX.Y.Z`，GitHub Actions（`.github/workflows/albionhub-build.yml`）编译、测试、打包并建立 Release。
 
-网站接口：`POST /api/client/device`、`POST /api/client/token`（设备码配对）、`GET /api/client/v1/me`、`GET /api/client/v1/config`、`POST /api/client/v1/upload`（gzip JSON）、`POST /api/client/v1/where`（当前地图）、`DELETE /api/client/v1/token`。
+网站接口：`POST /api/client/device`、`POST /api/client/token`（设备码配对）、`GET /api/client/v1/me`、`GET /api/client/v1/config`、`POST /api/client/v1/upload`（gzip JSON）、`POST /api/client/v1/stats`（gzip JSON，游戏数据）、`DELETE /api/client/v1/token`。
 
 ## 许可
 
@@ -65,4 +65,4 @@ GPL-3.0，与 SAT 相同，见 [LICENSE](LICENSE)。不提供任何担保。原�
 
 ---
 
-**AlbionHub Client** is a modified [Statistics Analysis Tool](https://github.com/Triky313/AlbionOnline-StatisticsAnalysis) by Triky313 (GPL-3.0). It adds an AlbionHub tab that uploads the market orders you see in game and your own trades to your albionhub.cn account (Asia server only; order owners' names are never read or sent). All SAT features are kept. Issues about this build belong here, not in the upstream SAT repository.
+**AlbionHub Client** is a modified [Statistics Analysis Tool](https://github.com/Triky313/AlbionOnline-StatisticsAnalysis) by Triky313 (GPL-3.0). It adds an AlbionHub tab that uploads the market orders you see in game, your own trades and your own play stats to your albionhub.cn account (Asia server only; since 1.0.6 never which map you are on; order owners' names are never read or sent). All SAT features are kept. Issues about this build belong here, not in the upstream SAT repository.

@@ -11,7 +11,6 @@ using System.IO;
 using System.IO.Compression;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -22,9 +21,9 @@ namespace StatisticsAnalysisTool.AlbionHub;
 /// <summary>
 /// 我的数据 on albionhub.cn: the player's own play numbers, summed by hour and by kind of content (fame, silver, fame
 /// credits, might, favor, faction points and standing, repair costs, loot value, kills, deaths, chests), plus the
-/// dungeon runs, the fights (this player's own damage and healing) and what was gathered on each map. Nothing about
-/// other players is taken: no names, only how many were in the party. Sent every 5 minutes as one gzipped batch per
-/// character; a batch that could not be sent goes again with the same id (the site counts a batch once).
+/// dungeon runs, the fights (this player's own damage and healing) and what was gathered. Never on which map (since
+/// 1.0.6), and nothing about other players: no names, only how many were in the party. Sent every 5 minutes as one
+/// gzipped batch per character; a batch that could not be sent goes again with the same id (the site counts it once).
 /// </summary>
 public sealed class PlayStats
 {
@@ -45,7 +44,7 @@ public sealed class PlayStats
     {
         public UploadQueue.CharInfo Char { get; } = who;
         public Dictionary<(long Hour, string Content), double[]> Hours { get; } = new();
-        public Dictionary<(long Hour, string Item, string Map, bool Fish), double[]> Gather { get; } = new();
+        public Dictionary<(long Hour, string Item, bool Fish), double[]> Gather { get; } = new();
         public List<JsonObject> Runs { get; } = new();
         public List<JsonObject> Fights { get; } = new();
         public bool Empty => Hours.Count == 0 && Gather.Count == 0 && Runs.Count == 0 && Fights.Count == 0;
@@ -228,12 +227,10 @@ public sealed class PlayStats
             var start = Ms(x.EnterDungeonFirstTime);
             var row = new JsonObject
             {
-                // map names may start with @ (instances); the site takes letters, digits and _ . : - in a ref
-                ["ref"] = Regex.Replace($"{x.Mode}-{x.MainMapIndex}-{start}", @"[^\w.:\-]", "_"),
+                ["ref"] = $"{x.Mode}-{start}",
                 ["at"] = start,
                 ["secs"] = x.TotalRunTimeInSeconds,
                 ["mode"] = x.Mode.ToString(),
-                ["map"] = x.MainMapIndex ?? string.Empty,
                 ["tier"] = (int) x.Tier,
                 ["level"] = x.Level,
                 ["party"] = x.PartySize,
@@ -282,7 +279,7 @@ public sealed class PlayStats
                         continue;
                     }
 
-                    var key = (HourOf(g.TimestampDateTimeUtc), g.UniqueName, g.ClusterIndex ?? string.Empty, g.HasBeenFished);
+                    var key = (HourOf(g.TimestampDateTimeUtc), g.UniqueName, g.HasBeenFished);
                     if (!p.Gather.TryGetValue(key, out var row))
                     {
                         if (p.Gather.Count >= MaxHours)
@@ -432,11 +429,11 @@ public sealed class PlayStats
         }
 
         var gather = new JsonArray();
-        foreach (var ((hour, item, map, fish), row) in p.Gather)
+        foreach (var ((hour, item, fish), row) in p.Gather)
         {
             gather.Add(new JsonObject
             {
-                ["h"] = hour, ["item"] = item, ["map"] = map, ["fish"] = fish,
+                ["h"] = hour, ["item"] = item, ["fish"] = fish,
                 ["n"] = Math.Round(row[0]), ["fame"] = Math.Round(row[1]), ["value"] = Math.Round(row[2]),
             });
         }

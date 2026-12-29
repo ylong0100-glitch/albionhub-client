@@ -31,9 +31,6 @@ public sealed class AlbionHubSettings
     /// <summary>尊享特权: sales tax 4% instead of 8% in the 投资账本.</summary>
     public bool Premium { get; set; } = true;
 
-    /// <summary>你在这里: tell the site which map the player is on, for the home map's route (only the account sees it).</summary>
-    public bool ShareWhere { get; set; } = true;
-
     /// <summary>The account name the token belongs to (shown while offline).</summary>
     public string LinkedName { get; set; } = string.Empty;
 

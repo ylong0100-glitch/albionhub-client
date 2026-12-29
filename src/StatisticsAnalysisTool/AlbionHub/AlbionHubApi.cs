@@ -21,7 +21,7 @@ public sealed class AlbionHubApi
     private readonly HttpClient _http;
 
     /// <summary>The AlbionHub part's own version (the site compares it); the release tag ah-vX.Y.Z must match.</summary>
-    public const string ModuleVersion = "1.0.5";
+    public const string ModuleVersion = "1.0.6";
 
     public static string Version => ModuleVersion;
 
@@ -136,7 +136,7 @@ public sealed class AlbionHubApi
         var device = Environment.MachineName;
         var req = new HttpRequestMessage(HttpMethod.Post, Url("/api/client/device"))
         {
-            Content = Json(new { ver = Version, os = Environment.OSVersion.VersionString, device })
+            Content = Json(new { ver = Version, device })
         };
         return SendAsync(req, ct);
     }
@@ -153,14 +153,6 @@ public sealed class AlbionHubApi
     public Task<Answer> ConfigAsync(CancellationToken ct) => SendAsync(new HttpRequestMessage(HttpMethod.Get, Url("/api/client/v1/config")), ct);
 
     public Task<Answer> RevokeAsync(string token, CancellationToken ct) => SendAsync(Authed(HttpMethod.Delete, "/api/client/v1/token", token), ct);
-
-    /// <summary>你在这里: the map the player just came onto (the game's map id and its name).</summary>
-    public Task<Answer> WhereAsync(string token, string zone, string name, CancellationToken ct)
-    {
-        var req = Authed(HttpMethod.Post, "/api/client/v1/where", token);
-        req.Content = Json(new { zone, name, server = "asia" });
-        return SendAsync(req, ct);
-    }
 
     /// <summary>我的数据: one batch of the player's own play numbers (PlayStats), the JSON already gzipped.</summary>
     public Task<Answer> StatsAsync(string token, byte[] gzippedJson, CancellationToken ct)

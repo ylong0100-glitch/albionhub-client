@@ -35,9 +35,6 @@ public static class AlbionHubModule
     private static PlayStats _play;
 
     // 你在这里: the newest map waits here; one sender at a time, so an older map never lands after a newer one
-    private static readonly object WhereLock = new();
-    private static (string Zone, string Name)? _whereNext;
-    private static bool _whereSending;
 
     public static void Attach(ReceiverBuilder builder)
     {
@@ -71,11 +68,6 @@ public static class AlbionHubModule
                     _queue.Add(TradeMapper.Map(trades, ClusterController.CurrentCluster?.Index), Who(), true, true);
                 }
             };
-
-            if (tracking.ClusterController != null)
-            {
-                tracking.ClusterController.OnChangeCluster += cluster => QueueWhere(cluster?.Index, cluster?.UniqueName);
-            }
 
             // 我的数据: the player's own fame, silver, dungeons, gathering and fights
             _play = new PlayStats(Api, Settings, Status)
@@ -166,7 +158,6 @@ public static class AlbionHubModule
                 var tooOld = IsNewer(config.Str("min_version"));
                 Status.ScansOff = tooOld || config.Bool("upload", "scan") == false;
                 Status.TradesOff = tooOld || config.Bool("upload", "trade") == false;
-                Status.WhereOff = tooOld || config.Bool("upload", "where") == false;
                 Status.StatsOff = tooOld || config.Bool("upload", "stats") == false;
 
                 // a newer version installs itself; the program closes and reopens
@@ -191,8 +182,6 @@ public static class AlbionHubModule
                     Settings.LinkedName = Status.AccountName;
                     Settings.Save();
                 }
-
-                SendCurrentWhere();
             }
             else if (me.Status == 401)
             {
@@ -252,7 +241,6 @@ public static class AlbionHubModule
                     Status.AccountName = Settings.LinkedName;
                     Status.Linked = true;
                     Status.Message = string.Empty;
-                    SendCurrentWhere();
                     return;
                 }
 
@@ -327,80 +315,6 @@ public static class AlbionHubModule
         }
 
         SetUnlinked(string.Empty);
-    }
-
-    /// <summary>你在这里: send the map the player is on now (after linking, at start, when the switch is turned on).</summary>
-    public static void SendCurrentWhere()
-    {
-        var cluster = ClusterController.CurrentCluster;
-        QueueWhere(cluster?.Index, cluster?.UniqueName);
-    }
-
-    private static void QueueWhere(string zone, string name)
-    {
-        if (string.IsNullOrWhiteSpace(zone) || !Status.Linked || !Settings.ShareWhere || Status.WhereOff || !IsAsia())
-        {
-            return;
-        }
-
-        lock (WhereLock)
-        {
-            _whereNext = (zone.Trim(), name ?? string.Empty);
-            if (_whereSending)
-            {
-                return;
-            }
-
-            _whereSending = true;
-        }
-
-        _ = Task.Run(WhereLoopAsync);
-    }
-
-    private static async Task WhereLoopAsync()
-    {
-        while (true)
-        {
-            (string Zone, string Name) next;
-            lock (WhereLock)
-            {
-                if (_whereNext is null)
-                {
-                    _whereSending = false;
-                    return;
-                }
-
-                next = _whereNext.Value;
-                _whereNext = null;
-            }
-
-            try
-            {
-                var token = Settings.ReadToken();
-                if (string.IsNullOrEmpty(token))
-                {
-                    continue;
-                }
-
-                var answer = await Api.WhereAsync(token, next.Zone, next.Name, CancellationToken.None).ConfigureAwait(false);
-                if (answer.Status == 401)
-                {
-                    SetUnlinked(AlbionHubText.Get("AH_MSG_UNLINKED"));
-                }
-                else if (answer.Status == 426)
-                {
-                    Status.ScansOff = true;
-                    Status.TradesOff = true;
-                    Status.WhereOff = true;
-                    Status.StatsOff = true;
-                    Status.Message = AlbionHubText.Get("AH_TOO_OLD");
-                }
-            }
-            catch (Exception e)
-            {
-                Log.Warning(e, "AlbionHub could not send the current map");
-            }
-        }
     }
 
     private static void SetUnlinked(string message)

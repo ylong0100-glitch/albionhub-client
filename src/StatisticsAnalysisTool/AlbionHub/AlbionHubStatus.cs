@@ -53,7 +53,5 @@ public sealed class AlbionHubStatus : BaseViewModel
 
     public bool TradesOff { get; set; }
 
-    public bool WhereOff { get; set; }
-
     public bool StatsOff { get; set; }
 }
