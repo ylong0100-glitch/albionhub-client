@@ -43,6 +43,25 @@ public sealed class AlbionHubStatus : BaseViewModel
 
     public bool HasMessage => !string.IsNullOrEmpty(Message);
 
+    /// <summary>The game runs and nothing of it arrives: what to change (AcceleratorHint). Empty: all is well.</summary>
+    public string CaptureHint
+    {
+        get;
+        set
+        {
+            if (field == value)
+            {
+                return;
+            }
+
+            field = value;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(HasCaptureHint));
+        }
+    } = string.Empty;
+
+    public bool HasCaptureHint => !string.IsNullOrEmpty(CaptureHint);
+
     /// <summary>From the site (albionhub.cn/api/client/v1/config).</summary>
     public string Notice { get; set { field = value; OnPropertyChanged(); OnPropertyChanged(nameof(HasNotice)); } } = string.Empty;
 

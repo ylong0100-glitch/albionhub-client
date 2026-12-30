@@ -57,6 +57,14 @@ public static class AlbionHubText
         ["AH_UPDATE_PROGRESS"] = ("正在下载新版本 {0}：{1}%", "Downloading version {0}: {1}%"),
         ["AH_UPDATE_INSTALLING"] = ("正在安装 {0}，客户端马上自动重开", "Installing {0}; the client reopens by itself"),
         ["AH_UPDATE_FAILED"] = ("自动更新没成功，可以到 albionhub.cn/client 下载新版。", "The update failed; download the new version at albionhub.cn/client."),
+        // AcceleratorHint: the game runs and nothing of it arrives
+        ["AH_ACC_UU"] = ("尚未收到游戏数据。检测到 UU加速器：请选择「路由模式」重新加速，再重新进入游戏。", "No game data yet. UU Booster is running: choose its route mode, boost again, then enter the game again."),
+        ["AH_ACC_LEIGOD"] = ("尚未收到游戏数据。检测到雷神加速器：请选择「模式三」重新加速，再重新进入游戏。", "No game data yet. Leigod is running: choose its mode 3 (模式三), boost again, then enter the game again."),
+        ["AH_ACC_XUNYOU"] = ("尚未收到游戏数据。检测到迅游加速器：请选择「路由模式」重新加速，再重新进入游戏。", "No game data yet. Xunyou is running: choose its route mode, boost again, then enter the game again."),
+        ["AH_ACC_GEARUP"] = ("尚未收到游戏数据。检测到 GearUP：请选择「路由模式」的节点重新加速，再重新进入游戏。", "No game data yet. GearUP is running: choose a node with routing mode, boost again, then enter the game again."),
+        ["AH_ACC_EXITLAG"] = ("尚未收到游戏数据。检测到 ExitLag：请在它的设置中把数据包转发方式改为「Legacy - NDIS」，再重新进入游戏。", "No game data yet. ExitLag is running: set its packets redirection method to \"Legacy - NDIS\", then enter the game again."),
+        ["AH_ACC_OTHER"] = ("尚未收到游戏数据。检测到游戏加速器：请选择「路由模式」重新加速，再重新进入游戏。", "No game data yet. A game accelerator is running: choose its route mode, boost again, then enter the game again."),
+        ["AH_ACC_NONE"] = ("尚未收到游戏数据。进入游戏后仍未收到时，请确认已安装 Npcap；使用加速器或 VPN 时，请选择「路由模式」。", "No game data yet. If you are already in the game, check that Npcap is installed; with an accelerator or a VPN, choose its route mode."),
         // GPL-3.0 notice (Settings page): the only place in the program that names the original author
         ["AH_ABOUT"] = ("基于 Triky313 的 Statistics Analysis Tool 修改，按 GPL-3.0 开源，不提供任何担保。源码：", "Based on Triky313's Statistics Analysis Tool, open source under GPL-3.0, without any warranty. Source: "),
     };
@@ -79,6 +87,9 @@ public static class AlbionHubText
 
         return IsChinese() ? pair.Zh : pair.En;
     }
+
+    /// <summary>The Chinese text built in here (tests).</summary>
+    internal static string Zh(string key) => Builtin.TryGetValue(key, out var pair) ? pair.Zh : key;
 
     private static bool IsChinese()
     {

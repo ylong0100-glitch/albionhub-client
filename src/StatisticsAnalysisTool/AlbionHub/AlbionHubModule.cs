@@ -4,6 +4,7 @@ using StatisticsAnalysisTool.Common;
 using StatisticsAnalysisTool.Enumerations;
 using StatisticsAnalysisTool.Network;
 using StatisticsAnalysisTool.Network.Manager;
+using StatisticsAnalysisTool.ViewModels;
 using System;
 using System.Diagnostics;
 using System.Threading;
@@ -88,6 +89,11 @@ public static class AlbionHubModule
                 var servers = ServiceLocator.Resolve<AlbionServerDetectionService>();
                 Status.Server = ServerName(servers.CurrentServerLocation);
                 servers.ServerChanged += (_, e) => Status.Server = ServerName(e.CurrentServer.ServerLocation);
+
+                // while tracking is switched off nothing is missing
+                _ = new AcceleratorHint(
+                    () => IsTracking() ? servers.LastServerPacketReceivedUtc : DateTime.UtcNow,
+                    key => Status.CaptureHint = key.Length == 0 ? string.Empty : AlbionHubText.Get(key)).WatchAsync();
             }
 
             _queue.Start();
@@ -115,6 +121,18 @@ public static class AlbionHubModule
         _pairing?.Cancel();
         _queue?.Stop(TimeSpan.FromSeconds(3));
         _play?.Stop(TimeSpan.FromSeconds(3));
+    }
+
+    private static bool IsTracking()
+    {
+        try
+        {
+            return ServiceLocator.IsServiceInDictionary<MainWindowViewModel>() && ServiceLocator.Resolve<MainWindowViewModel>().IsTrackingActive;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private static bool IsAsia()

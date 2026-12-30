@@ -24,6 +24,9 @@
                         <TextBlock Text="{Binding T[AH_INTRO]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
                         <TextBlock Text="{Binding Status.Notice}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
                                    Visibility="{Binding Status.HasNotice, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
+                        <!-- the game runs and nothing arrives: which mode of the accelerator to choose -->
+                        <TextBlock Text="{Binding Status.CaptureHint}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
+                                   Visibility="{Binding Status.HasCaptureHint, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
 
                         <!-- not linked -->
                         <StackPanel Margin="0,12,0,0" Visibility="{Binding Status.NotLinked, Converter={StaticResource AlbionHub.BoolToVisibility}}">
