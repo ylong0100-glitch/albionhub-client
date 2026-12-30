@@ -59,7 +59,7 @@ public static class AlbionHubText
         ["AH_UPDATE_FAILED"] = ("自动更新没成功，可以到 albionhub.cn/client 下载新版。", "The update failed; download the new version at albionhub.cn/client."),
         // AcceleratorHint: the game runs and nothing of it arrives
         ["AH_ACC_UU"] = ("尚未收到游戏数据。检测到 UU加速器：请选择「路由模式」重新加速，再重新进入游戏。", "No game data yet. UU Booster is running: choose its route mode, boost again, then enter the game again."),
-        ["AH_ACC_LEIGOD"] = ("尚未收到游戏数据。检测到雷神加速器：请选择「模式三」重新加速，再重新进入游戏。", "No game data yet. Leigod is running: choose its mode 3 (模式三), boost again, then enter the game again."),
+        ["AH_ACC_LEIGOD"] = ("尚未收到游戏数据。检测到雷神加速器：请选择「模式三」重新加速，再重新进入游戏。仍未收到时，请依次尝试其他模式。", "No game data yet. Leigod is running: choose its mode 3 (模式三), boost again, then enter the game again. If nothing arrives, try its other modes."),
         ["AH_ACC_XUNYOU"] = ("尚未收到游戏数据。检测到迅游加速器：请选择「路由模式」重新加速，再重新进入游戏。", "No game data yet. Xunyou is running: choose its route mode, boost again, then enter the game again."),
         ["AH_ACC_GEARUP"] = ("尚未收到游戏数据。检测到 GearUP：请选择「路由模式」的节点重新加速，再重新进入游戏。", "No game data yet. GearUP is running: choose a node with routing mode, boost again, then enter the game again."),
         ["AH_ACC_EXITLAG"] = ("尚未收到游戏数据。检测到 ExitLag：请在它的设置中把数据包转发方式改为「Legacy - NDIS」，再重新进入游戏。", "No game data yet. ExitLag is running: set its packets redirection method to \"Legacy - NDIS\", then enter the game again."),
