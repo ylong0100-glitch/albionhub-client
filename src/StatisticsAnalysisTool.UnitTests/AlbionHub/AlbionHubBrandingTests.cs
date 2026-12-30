@@ -9,8 +9,10 @@ using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Text.Json;
 using System.Threading;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Markup;
+using System.Windows.Threading;
 
 namespace StatisticsAnalysisTool.UnitTests.AlbionHub;
 
@@ -70,6 +72,29 @@ public class AlbionHubBrandingTests
 
         text.Should().Be($"AlbionHub 客户端 v{AlbionHubApi.ModuleVersion}");
     }
+
+    [Test]
+    public void Footer_ShowsWhatToChangeWhenNothingArrives()
+    {
+        var (shown, visible, hidden) = RunOnSta(() =>
+        {
+            var footer = new AlbionHubFooter();
+            AlbionHubModule.Status.CaptureHint = "请选择「路由模式」";
+            Settle();
+            var text = footer.CaptureHint.Text;
+            var seen = footer.CaptureHint.Visibility;
+            AlbionHubModule.Status.CaptureHint = string.Empty;
+            Settle();
+            return (text, seen, footer.CaptureHint.Visibility);
+        });
+
+        shown.Should().Be("请选择「路由模式」");
+        visible.Should().Be(Visibility.Visible);
+        hidden.Should().Be(Visibility.Collapsed);
+    }
+
+    /// <summary>Lets the bindings of this thread catch up.</summary>
+    private static void Settle() => Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.ContextIdle);
 
     [TestCase("zh-CN", "基于 Triky313 的 Statistics Analysis Tool 修改，按 GPL-3.0 开源，不提供任何担保。源码：")]
     [TestCase("en-US", "Based on Triky313's Statistics Analysis Tool, open source under GPL-3.0, without any warranty. Source: ")]

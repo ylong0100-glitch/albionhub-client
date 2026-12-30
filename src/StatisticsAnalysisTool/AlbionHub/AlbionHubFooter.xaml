@@ -4,14 +4,25 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:fa="clr-namespace:StatisticsAnalysisTool.Common.Controls"
+             xmlns:albionHub="clr-namespace:StatisticsAnalysisTool.AlbionHub"
              mc:Ignorable="d"
              d:DesignHeight="40" d:DesignWidth="800">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="AlbionHub.BoolToVisibility" />
+    </UserControl.Resources>
     <!-- In place of SAT's footer (its author, its version, its Discord and donation links): this client's name and version,
          the site and the source code. Same place and size as SAT's. DynamicResource, so a unit test can load the control
          without the app's resources. -->
     <Grid ZIndex="1" Height="30" VerticalAlignment="Bottom" Margin="10,0,20,10">
         <TextBlock x:Name="NameAndVersion" Text="AlbionHub" FontSize="14" Foreground="{DynamicResource SolidColorBrush.Text.1}"
                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+
+        <!-- the game runs and nothing of it arrives (AcceleratorHint): seen from every page, the whole text in the tooltip -->
+        <TextBlock x:Name="CaptureHint" Text="{Binding CaptureHint, Source={x:Static albionHub:AlbionHubModule.Status}}"
+                   ToolTip="{Binding CaptureHint, Source={x:Static albionHub:AlbionHubModule.Status}}"
+                   Visibility="{Binding HasCaptureHint, Source={x:Static albionHub:AlbionHubModule.Status}, Converter={StaticResource AlbionHub.BoolToVisibility}}"
+                   FontSize="12" Foreground="{DynamicResource SolidColorBrush.Accent.Yellow.1}" TextTrimming="CharacterEllipsis"
+                   VerticalAlignment="Bottom" Margin="230,0,90,5" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
             <Grid ZIndex="10" Margin="5,0" Width="22" Height="22" VerticalAlignment="Bottom" ToolTip="albionhub.cn">
