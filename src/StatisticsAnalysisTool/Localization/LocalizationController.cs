@@ -79,6 +79,7 @@ public class LocalizationController
             }
         }
 
+        AlbionHub.AlbionHubChinese.AddTo(Translations);
         return true;
     }
 
