@@ -187,7 +187,7 @@
                                 <ToggleButton DockPanel.Dock="Top"
                                               Style="{StaticResource NavigationMenuToggleButtonStyle}"
                                               IsChecked="{Binding DataContext.IsNavigationMenuOpen, RelativeSource={RelativeSource AncestorType=TabControl}, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                              ToolTip="Toggle navigation menu" />
+                                              ToolTip="展开或收起菜单" />
                                 <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                                               VerticalScrollBarVisibility="Auto">
                                     <!-- ReSharper disable Xaml.RedundantAttachedProperty -->

@@ -1,3 +1,4 @@
+using StatisticsAnalysisTool.AlbionHub;
 using System;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -13,6 +14,11 @@ public static class MobDisplayNameFormatter
         if (string.IsNullOrWhiteSpace(value))
         {
             return preserveEmpty ? "—" : string.Empty;
+        }
+
+        if (AlbionHubChinese.Tag(value) is { } word)
+        {
+            return word;
         }
 
         var normalized = value

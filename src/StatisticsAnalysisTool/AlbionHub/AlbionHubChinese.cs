@@ -1,3 +1,4 @@
+using StatisticsAnalysisTool.Localization;
 using System.Collections.Generic;
 
 namespace StatisticsAnalysisTool.AlbionHub;
@@ -21,15 +22,51 @@ internal static class AlbionHubChinese
             zh.TryAdd(key, text);
         }
 
+        foreach (var (key, text) in InCode)
+        {
+            zh.TryAdd(key, text);
+        }
+
+        foreach (var (key, text) in Tags)
+        {
+            zh.TryAdd("TAG_" + key, text);
+        }
+
         foreach (var (key, text) in Better)
         {
             zh[key] = text;
         }
     }
 
+    /// <summary>The Chinese of a word from the game's data (kind of mob, its faction); null in another language or where there is none.</summary>
+    public static string Tag(string value)
+    {
+        var key = "TAG_" + value.Trim().ToUpperInvariant();
+        var word = LocalizationController.Translation(key);
+        return word == key ? null : word;
+    }
+
     internal static readonly Dictionary<string, string> Better = new()
     {
         ["LOOT"] = "战利品",
+        ["LOOTED"] = "拾取了",
+        ["TOP_LOOTERS"] = "拾取排行",
+        ["RESPEC"] = "战斗声望点数",
+        ["DUNGEON_RESPEC"] = "副本战斗声望点数",
+        ["DUNGEON_RESPEC_PER_HOUR"] = "每小时副本战斗声望点数",
+        ["FACTION_STANDING"] = "阵营名声",
+        ["FACTION_STANDING_PER_HOUR"] = "每小时阵营名声",
+        ["HELLGATE"] = "炼狱之门",
+        ["HELLGATES"] = "炼狱之门",
+        ["EXPED"] = "远征",
+        ["HCE_EXPEDITION"] = "远征",
+        ["DRAGONAREA"] = "远古之地",
+        ["MOB"] = "野怪",
+        ["SORT_BY_MOB"] = "按野怪排序",
+        ["KILLED_MOBS"] = "击杀野怪",
+        ["SEARCH_MOBS"] = "搜索野怪",
+        ["ATTACKED_MOBS_PLAYERS_TOP_5"] = "攻击的野怪 / 玩家 - TOP 5",
+        ["PARTIAL"] = "部分填充",
         ["DUNGEON_SILVER"] = "副本银币",
         ["LOOT_LOGGER"] = "战利品记录",
         ["MAIN_GAME_FOLDER_PATH"] = "游戏目录",
@@ -230,7 +267,7 @@ internal static class AlbionHubChinese
         ["CONTENT_RUNS"] = "各类内容次数",
         ["LOOT_ENTRIES"] = "{0} 条战利品",
         ["LOOT_SOURCE_CHEST"] = "宝箱",
-        ["LOOT_SOURCE_MOB"] = "怪物",
+        ["LOOT_SOURCE_MOB"] = "野怪",
         ["LOOT_SOURCE_PLAYER"] = "玩家",
         ["LOOT_SOURCE_UNKNOWN"] = "未知",
         ["SHOW_COLLECTED_LOOT"] = "显示获得的战利品",
@@ -252,7 +289,7 @@ internal static class AlbionHubChinese
         ["SHOW_FEWER_COMBAT_EVENTS"] = "收起",
         ["TOTAL_DAMAGE_TOP_5"] = "总伤害 - TOP 5",
         ["EFFECTIVE_HEALING_TOP_5"] = "有效治疗量 - TOP 5",
-        ["TOP_MOB_KILL_CONTRIBUTION_TOP_5"] = "怪物击杀贡献 - TOP 5",
+        ["TOP_MOB_KILL_CONTRIBUTION_TOP_5"] = "野怪击杀贡献 - TOP 5",
         ["TOP_HEALER"] = "治疗量最高",
         ["TOP_DAMAGE_TAKEN"] = "承受伤害最多",
         ["DAMAGE_BY_TYPE"] = "各类型伤害",
@@ -292,5 +329,81 @@ internal static class AlbionHubChinese
         ["STREAMING_BACKGROUND_OPACITY"] = "背景不透明度（0% 为完全透明）",
         ["STREAMING_PER_HOUR"] = "每小时",
         ["STREAMING_NO_DATA"] = "暂无数据"
+    };
+
+    /// <summary>Words upstream wrote into its code in German and English only: not in localization.json.</summary>
+    internal static readonly Dictionary<string, string> InCode = new()
+    {
+        ["KNOCKOUTS"] = "击倒数",
+        ["KNOCKED_OUT"] = "被击倒数",
+        ["KILL_DEATH_RATIO"] = "K/D",
+        ["PLAYER_CORPSE_LOOT"] = "玩家战利品",
+        ["TOP_KILL_LOCATIONS"] = "击杀最多的地点",
+        ["TOP_DEATH_LOCATIONS"] = "死亡最多的地点",
+        ["RECENT_KILLS_DEATHS"] = "最近战斗结果",
+        ["RESULT"] = "结果",
+        ["TARGET_KILLER"] = "目标 / 击杀者",
+        ["ESTIMATED_VALUE_SHORT"] = "估值",
+        ["KILL"] = "击杀",
+        ["DEATH"] = "死亡",
+        ["KNOCKOUT"] = "击倒",
+        ["JUST_NOW"] = "刚刚",
+        ["MOBS"] = "野怪",
+        ["ALL_MOB_TYPES"] = "全部类型",
+        ["MOB_TYPE_CATEGORY"] = "野怪类型",
+        ["MOST_KILLED_MOB"] = "击杀最多",
+        ["LAST_KILLED_MOB"] = "最近击杀",
+        ["FIRST_ATTACKED"] = "首次攻击",
+        ["COMBAT_STATS"] = "战斗属性",
+        ["AGGRO_BEHAVIOR"] = "仇恨和行为",
+        ["SPAWN_CHARGES"] = "刷新和充能",
+        ["ABILITY_POWER"] = "技能强度",
+        ["HEALTH"] = "生命值",
+        ["ENERGY"] = "能量",
+        ["MOVE_SPEED"] = "移动速度",
+        ["DANGER_STATE"] = "难度",
+        ["ENERGY_REWARD"] = "能量奖励",
+        ["MOB_VALUE"] = "野怪价值",
+        ["ATTACK_DAMAGE"] = "攻击伤害",
+        ["ATTACK_RANGE"] = "攻击范围",
+        ["ATTACK_SPEED"] = "攻击速度",
+        ["MELEE_DAMAGE_TIME"] = "近战伤害时间",
+        ["ATTACK_MOVE_SPEED"] = "攻击时移动速度",
+        ["PHYSICAL_ARMOR"] = "物理护甲",
+        ["MAGIC_RESISTANCE"] = "魔法抗性",
+        ["CROWD_CONTROL_RESISTANCE"] = "群体控制抗性",
+        ["ATTACK_COLLISION_RADIUS"] = "攻击碰撞半径",
+        ["AGGRO_RADIUS"] = "仇恨半径",
+        ["ALERT_RADIUS"] = "警戒半径",
+        ["PURSUIT_RADIUS"] = "追击半径",
+        ["ROAMING_RADIUS"] = "游荡半径",
+        ["ROAMING_IDLE_TIME"] = "游荡停留时间",
+        ["DAMAGE_AGGRO_FACTOR"] = "伤害仇恨系数",
+        ["HEALING_AGGRO_FACTOR"] = "治疗仇恨系数",
+        ["SHIELD_AGGRO_FACTOR"] = "护盾仇恨系数",
+        ["AGGRO_DELAY_AFTER_SPAWN"] = "刷新后仇恨延迟",
+        ["RESPAWN_TIME"] = "刷新时间",
+        ["MAX_CHARGES"] = "最大充能次数",
+        ["TIME_PER_CHARGE"] = "每次充能时间",
+        ["CHARGES_PER_CHARGE_UP"] = "每次增加的充能",
+        ["CHARGE_UP_CHANCE"] = "充能几率",
+        ["IGNORE_DIFFICULTY_BONUS"] = "忽略难度加成",
+        ["TRUE"] = "是",
+        ["FALSE"] = "否"
+    };
+
+    /// <summary>Words of the game's data that upstream shows as they are ("Rd Solo", "Keeper"). What is not here stays as it is.</summary>
+    internal static readonly Dictionary<string, string> Tags = new()
+    {
+        ["BOSS"] = "首领", ["MINIBOSS"] = "小首领", ["CHAMPION"] = "勇士", ["SUMMON"] = "召唤物", ["TRASH"] = "杂兵", ["STANDARD"] = "普通",
+        ["CRITTER"] = "小动物", ["ENVIRONMENT"] = "环境", ["CHEST"] = "宝箱", ["HARMLESS"] = "无害", ["VANITY"] = "外观",
+        ["NORMAL"] = "普通", ["VETERAN"] = "老练级", ["ELITE"] = "精英", ["ROAMING"] = "游荡", ["BOOSTER"] = "强化",
+        ["MELEE"] = "近战", ["RANGED"] = "远程", ["MAGIC"] = "魔法", ["NONE"] = "无攻击",
+        ["RD_SOLO"] = "随机地下城 单人", ["RD_VETERAN"] = "随机地下城 老练级", ["RD_ELITE"] = "随机地下城 精英", ["STATIC"] = "固定地下城", ["CAMP"] = "营地", ["AVALON"] = "阿瓦隆",
+        ["FACTIONWARFARE"] = "阵营战", ["HIDEMOB"] = "隐藏野怪", ["HIDDENTREASURES"] = "隐藏宝藏", ["TERRITORYGUARDS"] = "领地守卫", ["TERRITORYINVADERS"] = "领地入侵者",
+        ["CRYSTALCREATURES"] = "水晶生物", ["SMUGGLERGUARDS"] = "走私者守卫", ["TRACKING"] = "追踪", ["CASTLE"] = "城堡", ["CROWDCONTROL"] = "群体控制",
+        ["KEEPER"] = "野人", ["UNDEAD"] = "亡灵", ["HERETIC"] = "异教徒", ["MORGANA"] = "莫甘娜", ["DEMON"] = "恶魔",
+        ["KEEPER_CAMP"] = "野人营地", ["UNDEAD_CAMP"] = "亡灵营地", ["HERETIC_CAMP"] = "异教徒营地", ["MORGANA_CAMP"] = "莫甘娜营地",
+        ["CORRUPTED"] = "腐蚀", ["ROYAL"] = "皇家", ["EVENT"] = "活动", ["TREASURE"] = "宝藏", ["WATCHTOWER"] = "瞭望塔", ["TRAP"] = "陷阱", ["DRAGONS"] = "龙"
     };
 }

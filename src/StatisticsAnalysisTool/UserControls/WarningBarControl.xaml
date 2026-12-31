@@ -19,7 +19,7 @@
                        Text="{Binding WarningText, RelativeSource={RelativeSource AncestorType=UserControl}, FallbackValue=WARNING}" />
             <TextBlock Grid.Row="1"
                        Style="{StaticResource Grid.Warning.Bar.CopyLink}"
-                       Text="Copy to clipboard"
+                       Text="复制"
                        MouseLeftButtonUp="CopyToClipboard_MouseLeftButtonUp" />
         </Grid>
         <Border BorderThickness="1,0,0,0" BorderBrush="{StaticResource SolidColorBrush.Accent.Yellow.1}" />

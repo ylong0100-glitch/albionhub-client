@@ -275,11 +275,11 @@
                 </StackPanel>
                 <StackPanel Orientation="Vertical" Width="250">
                     <!--<StackPanel Orientation="Horizontal">
-                        <Label Content="Average IP" Style="{StaticResource PartyBuilder.Label.Designation}" Foreground="{StaticResource SolidColorBrush.Accent.Blue.2}" ContentStringFormat="{}{0}:" />
+                        <Label Content="平均 IP" Style="{StaticResource PartyBuilder.Label.Designation}" Foreground="{StaticResource SolidColorBrush.Accent.Blue.2}" ContentStringFormat="{}{0}:" />
                         <Label Content="{Binding AveragePartyIp, FallbackValue='0'}" Style="{StaticResource PartyBuilder.Label.Value}" />
                     </StackPanel>
                     <StackPanel Orientation="Horizontal">
-                        <Label Content="Average BIP" Style="{StaticResource PartyBuilder.Label.Designation}" Foreground="{StaticResource SolidColorBrush.Accent.Blue.2}" ContentStringFormat="{}{0}:" />
+                        <Label Content="平均 BIP" Style="{StaticResource PartyBuilder.Label.Designation}" Foreground="{StaticResource SolidColorBrush.Accent.Blue.2}" ContentStringFormat="{}{0}:" />
                         <Label Content="{Binding AveragePartyIp, FallbackValue='0'}" Style="{StaticResource PartyBuilder.Label.Value}" />
                     </StackPanel>-->
                 </StackPanel>

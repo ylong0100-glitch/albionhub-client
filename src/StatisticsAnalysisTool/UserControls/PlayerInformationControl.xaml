@@ -404,9 +404,9 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock Text="Avatar" Style="{StaticResource PlayerInformation.DetailLabel}" />
+                                    <TextBlock Text="头像" Style="{StaticResource PlayerInformation.DetailLabel}" />
                                     <TextBlock Grid.Column="1" Text="{Binding GameInfoPlayers.Avatar, TargetNullValue='-'}" Style="{StaticResource PlayerInformation.DetailValue}" TextTrimming="CharacterEllipsis" />
-                                    <TextBlock Grid.Row="1" Text="Avatar Border" Style="{StaticResource PlayerInformation.DetailLabel}" />
+                                    <TextBlock Grid.Row="1" Text="头像边框" Style="{StaticResource PlayerInformation.DetailLabel}" />
                                     <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding GameInfoPlayers.AvatarRing, TargetNullValue='-'}" Style="{StaticResource PlayerInformation.DetailValue}" TextTrimming="CharacterEllipsis" />
                                     <TextBlock Grid.Row="2" Text="{Binding DataContext.PlayerInformationBindings.PlayerModeTranslation.Server, RelativeSource={RelativeSource AncestorType={x:Type UserControl}}, FallbackValue=SERVER}" Style="{StaticResource PlayerInformation.DetailLabel}" />
                                     <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding ServerName}" Style="{StaticResource PlayerInformation.DetailValue}" />

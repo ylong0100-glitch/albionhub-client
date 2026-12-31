@@ -404,6 +404,11 @@ public sealed class DashboardMobsBindings : BaseViewModel
 
     private static string HumanizeFilterValue(string value)
     {
+        if (AlbionHub.AlbionHubChinese.Tag(value) is { } word)
+        {
+            return word;
+        }
+
         var normalizedValue = value
             .Replace("_", " ", StringComparison.Ordinal)
             .Replace("miniboss", "mini boss", StringComparison.OrdinalIgnoreCase)

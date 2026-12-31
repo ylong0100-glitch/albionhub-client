@@ -10,14 +10,20 @@ namespace StatisticsAnalysisTool.UnitTests.AlbionHub;
 [TestFixture]
 public class AlbionHubChineseTests
 {
-    private static Dictionary<string, Dictionary<string, string>> Read()
+    private static string Source()
     {
-        var file = string.Empty;
-        for (var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir != null && !File.Exists(file); dir = dir.Parent)
+        var folder = new DirectoryInfo(TestContext.CurrentContext.TestDirectory);
+        while (folder != null && !File.Exists(Path.Combine(folder.FullName, "StatisticsAnalysisTool", "Localization", "localization.json")))
         {
-            file = Path.Combine(dir.FullName, "StatisticsAnalysisTool", "Localization", "localization.json");
+            folder = folder.Parent;
         }
 
+        return Path.Combine(folder!.FullName, "StatisticsAnalysisTool");
+    }
+
+    private static Dictionary<string, Dictionary<string, string>> Read()
+    {
+        var file = Path.Combine(Source(), "Localization", "localization.json");
         var all = new Dictionary<string, Dictionary<string, string>>(StringComparer.OrdinalIgnoreCase);
         using var json = JsonDocument.Parse(File.ReadAllText(file));
         foreach (var word in json.RootElement.GetProperty("translations").EnumerateArray())
@@ -45,6 +51,23 @@ public class AlbionHubChineseTests
         AlbionHubChinese.AddTo(all);
 
         all["en-US"].Keys.Except(all["zh-CN"].Keys).Should().BeEmpty("a new word of upstream needs its Chinese in AlbionHubChinese");
+    }
+
+    [Test]
+    public void WordsThatStandOnlyInTheCode_HaveTheirChineseToo()
+    {
+        var all = Read();
+        AlbionHubChinese.AddTo(all);
+
+        // Translate("KEY", "German", "English") and its sisters
+        var keys = Directory.EnumerateFiles(Source(), "*.cs", SearchOption.AllDirectories)
+            .Where(file => !file.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"))
+            .SelectMany(file => Regex.Matches(File.ReadAllText(file), "\\w*Trans\\w*\\(\\s*\"([A-Z][A-Z0-9_]+)\",\\s*\"[^\"]*\",\\s*\"[^\"]*\"").Select(m => m.Groups[1].Value))
+            .Distinct()
+            .ToArray();
+
+        keys.Should().HaveCountGreaterThan(40);
+        keys.Except(all["zh-CN"].Keys).Should().BeEmpty("a new word of upstream needs its Chinese in AlbionHubChinese.InCode");
     }
 
     [Test]
