@@ -32,6 +32,8 @@ ArchitecturesInstallIn64BitMode=x64compatible
 Compression=lzma2/ultra64
 SolidCompression=yes
 WizardStyle=modern
+ShowLanguageDialog=no
+LanguageDetectionMethod=uilanguage
 ; an update closes the open program (it has already been asked to exit)
 CloseApplications=force
 CloseApplicationsFilter={#MyAppExeName}
@@ -44,7 +46,9 @@ VersionInfoProductVersion={#MyAppVersionInfo}
 VersionInfoProductName={#MyAppName}
 
 [Languages]
+; a Chinese Windows gets the Chinese pages by itself (no question about the language)
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "chinese"; MessagesFile: "compiler:Default.isl,albionhub-chinese.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"

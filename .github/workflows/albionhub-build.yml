@@ -54,6 +54,7 @@ jobs:
       # the smoke test's screens).
       - name: Pictures of the pages
         continue-on-error: true
+        timeout-minutes: 4
         env:
           ALBIONHUB_SHOTS: ${{ runner.temp }}\smoke-screens
         run: dotnet test src\StatisticsAnalysisTool.UnitTests\StatisticsAnalysisTool.UnitTests.csproj -c Release -p:Platform=x64 --no-build --filter "FullyQualifiedName~AlbionHubPictures"
@@ -148,14 +149,6 @@ jobs:
             }
           }
 
-      - name: Keep the smoke test screens
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: smoke-test-screens-${{ github.run_number }}
-          path: ${{ runner.temp }}/smoke-screens
-          if-no-files-found: ignore
-
       - name: Zip
         shell: pwsh
         run: Compress-Archive -Path src\StatisticsAnalysisTool\bin\Release\publish\* -DestinationPath "AlbionHub-Client-v${{ steps.v.outputs.version }}-windows-x64.zip"
@@ -165,6 +158,65 @@ jobs:
         with:
           path: .github/installers/albionhub-installer.iss
           options: /DMyAppVersion=${{ steps.v.outputs.version }} /DMyAppVersionInfo=${{ steps.v.outputs.info }}
+
+      # The setup's pages in Chinese, to look at before a release. What it installs is taken off again before the test below.
+      - name: Setup pages in Chinese
+        continue-on-error: true
+        shell: powershell
+        timeout-minutes: 6
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes, System.Drawing
+          Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);'
+          $AE = [System.Windows.Automation.AutomationElement]
+          $TS = [System.Windows.Automation.TreeScope]
+          $all = [System.Windows.Automation.Condition]::TrueCondition
+          $shots = Join-Path $env:RUNNER_TEMP 'smoke-screens'
+          New-Item -ItemType Directory -Force $shots | Out-Null
+          $setup = (Get-ChildItem AlbionHub-Client-v*-windows-x64.exe | Select-Object -First 1).FullName
+          Start-Process $setup -ArgumentList '/LANG=chinese'
+          $w = $null
+          for ($i = 0; $i -lt 60 -and -not $w; $i++) {
+            Start-Sleep 1
+            $w = $AE::RootElement.FindAll($TS::Children, $all) | Where-Object { $_.Current.ClassName -eq 'TWizardForm' } | Select-Object -First 1
+          }
+          if (-not $w) { throw 'No setup window' }
+          function Save-Window($name) {
+            $r = $w.Current.BoundingRectangle
+            $bmp = New-Object System.Drawing.Bitmap ([int]$r.Width), ([int]$r.Height)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            $g.CopyFromScreen([int]$r.X, [int]$r.Y, 0, 0, $bmp.Size)
+            $bmp.Save((Join-Path $shots $name), [System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose(); $bmp.Dispose()
+          }
+          $page = 0
+          for ($i = 0; $i -lt 120; $i++) {
+            Start-Sleep 2
+            $parts = @($w.FindAll($TS::Descendants, $all) | Where-Object { -not $_.Current.IsOffscreen })
+            if ($parts | Where-Object { $_.Current.ClassName -eq 'TNewProgressBar' }) { Save-Window 'setup-installing.png'; continue }
+            $page++
+            Save-Window "setup-$page.png"
+            $low = $w.Current.BoundingRectangle.Bottom - 70
+            $buttons = @($parts | Where-Object { $_.Current.ClassName -eq 'TNewButton' -and $_.Current.BoundingRectangle.Bottom -gt $low } | Sort-Object { $_.Current.BoundingRectangle.X })
+            "Page ${page}: $($buttons.Count) buttons"
+            if ($buttons.Count -lt 2 -or $page -gt 6) { break }
+            [W.U]::PostMessage([IntPtr]$buttons[$buttons.Count - 2].Current.NativeWindowHandle, 0xF5, [IntPtr]::Zero, [IntPtr]::Zero) | Out-Null
+          }
+          Get-Process | Where-Object { $_.Path -like '*AlbionHub-Client-v*' } | Stop-Process -Force
+          $un = Join-Path $env:LOCALAPPDATA 'Programs\AlbionHub Client\unins000.exe'
+          if (Test-Path $un) {
+            Start-Process $un -ArgumentList '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART'
+            for ($i = 0; $i -lt 60 -and (Test-Path $un); $i++) { Start-Sleep 1 }
+            "Taken off again: $(-not (Test-Path $un))"
+          }
+
+      - name: Keep the smoke test screens
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-test-screens-${{ github.run_number }}
+          path: ${{ runner.temp }}/smoke-screens
+          if-no-files-found: ignore
 
       # What an automatic update does: Setup run silently while the program is open must install per-user (no admin),
       # close the running program, replace its files and open it again.

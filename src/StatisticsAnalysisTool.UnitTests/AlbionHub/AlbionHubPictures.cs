@@ -6,6 +6,7 @@ using StatisticsAnalysisTool.Localization;
 using StatisticsAnalysisTool.ViewModels;
 using StatisticsAnalysisTool.Views;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Documents;
@@ -46,8 +47,7 @@ public class AlbionHubPictures
         Directory.CreateDirectory(folder!);
         SettingsController.CurrentSettings.CurrentCultureIetfLanguageTag = "zh-CN";
         LocalizationController.Init();
-        var app = new App();
-        app.InitializeComponent();
+        LoadStyles();
 
         foreach (var (name, set) in States)
         {
@@ -71,6 +71,22 @@ public class AlbionHubPictures
         {
             typeof(FirstStartGuideViewModel).GetProperty(nameof(FirstStartGuideViewModel.CurrentStepIndex))!.SetValue(window.DataContext, step);
             Save(guide, 820, 560, Path.Combine(folder!, $"guide-{step + 1}.png"));
+        }
+    }
+
+    /// <summary>The app's styles without the app: an App object starts the whole program as soon as the thread takes messages.</summary>
+    private static void LoadStyles()
+    {
+        var file = string.Empty;
+        for (var dir = new DirectoryInfo(TestContext.CurrentContext.TestDirectory); dir != null && !File.Exists(file); dir = dir.Parent)
+        {
+            file = Path.Combine(dir.FullName, "StatisticsAnalysisTool", "App.xaml");
+        }
+
+        var app = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
+        foreach (Match style in Regex.Matches(File.ReadAllText(file), "ResourceDictionary Source=\"([^\"]+)\""))
+        {
+            app.Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri($"pack://application:,,,/StatisticsAnalysisTool;component/{style.Groups[1].Value}") });
         }
     }
 
