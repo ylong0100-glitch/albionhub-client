@@ -93,6 +93,18 @@ public class PhotonParserTests
         packetLength.Should().Be(0);
     }
 
+    [Test]
+    public void ReceivePacket_WithAnEncryptedResponse_TellsSo_AndNotForAnEncryptedEvent()
+    {
+        var parser = new TestPhotonParser();
+        parser.ReceivePacket(BuildPhotonPacket(6, 1, [0xF3, 132, 9, 8, 7, 6], 1, false));
+        parser.EncryptedMessages.Should().Be(0);
+
+        parser.ReceivePacket(BuildPhotonPacket(6, 1, [0xF3, 131, 9, 8, 7, 6], 2, false));
+        parser.EncryptedMessages.Should().Be(1);
+        parser.ResponseOperationCodes.Should().BeEmpty();
+    }
+
     private static byte[] BuildOperationResponsePacket(byte operationCode, bool useCrc)
     {
         return BuildPhotonPacket(6, 1, BuildReliableResponsePayload(operationCode, null), 1, useCrc);
@@ -224,5 +236,9 @@ public class PhotonParserTests
         protected override void OnEvent(byte code, Dictionary<byte, object> parameters)
         {
         }
+
+        public int EncryptedMessages { get; private set; }
+
+        protected override void OnEncrypted() => EncryptedMessages++;
     }
 }

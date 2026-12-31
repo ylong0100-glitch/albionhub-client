@@ -12,6 +12,17 @@ public sealed class AlbionHubViewModel : BaseViewModel
 
     public Words T { get; } = new();
 
+    public AlbionHubViewModel()
+    {
+        Status.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName is nameof(AlbionHubStatus.IsPrivate) or nameof(AlbionHubStatus.Linked))
+            {
+                Refresh();
+            }
+        };
+    }
+
     public AlbionHubStatus Status => AlbionHubModule.Status;
 
     /// <summary>This program's AlbionHub version (shows that an automatic update arrived).</summary>
@@ -19,10 +30,36 @@ public sealed class AlbionHubViewModel : BaseViewModel
 
     private static AlbionHubSettings S => AlbionHubModule.Settings;
 
+    /// <summary>Linked to no account: the market orders seen go to the public prices.</summary>
+    public bool ShareOpen
+    {
+        get => S.ShareOpen;
+        set { AlbionHubModule.SetShareOpen(value); OnPropertyChanged(); }
+    }
+
+    private bool _private = AlbionHubModule.Status.IsPrivate;
+
+    /// <summary>私人数据. Shows the click at once and goes back when the site did not take it (AlbionHubModule.SetPrivateAsync).</summary>
     public bool Private
     {
-        get => S.Private;
-        set { S.Private = value; S.Save(); OnPropertyChanged(); }
+        get => _private;
+        set
+        {
+            if (_private != value)
+            {
+                _private = value;
+                OnPropertyChanged();
+                _ = AlbionHubModule.SetPrivateAsync(value);
+            }
+        }
+    }
+
+    /// <summary>The settings can change elsewhere (the link ended, the switch was turned on the site): read the switches again.</summary>
+    public void Refresh()
+    {
+        _private = AlbionHubModule.Status.IsPrivate;
+        OnPropertyChanged(nameof(Private));
+        OnPropertyChanged(nameof(ShareOpen));
     }
 
     public bool UploadScans

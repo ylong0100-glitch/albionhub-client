@@ -17,10 +17,11 @@
         <TextBlock x:Name="NameAndVersion" Text="AlbionHub" FontSize="14" Foreground="{DynamicResource SolidColorBrush.Text.1}"
                    HorizontalAlignment="Left" VerticalAlignment="Bottom" Margin="0,0,0,3" />
 
-        <!-- the game runs and nothing of it arrives (AcceleratorHint): seen from every page, the whole text in the tooltip -->
-        <TextBlock x:Name="CaptureHint" Text="{Binding CaptureHint, Source={x:Static albionHub:AlbionHubModule.Status}}"
-                   ToolTip="{Binding CaptureHint, Source={x:Static albionHub:AlbionHubModule.Status}}"
-                   Visibility="{Binding HasCaptureHint, Source={x:Static albionHub:AlbionHubModule.Status}, Converter={StaticResource AlbionHub.BoolToVisibility}}"
+        <!-- the game runs and nothing of it arrives (AcceleratorHint), the market is not known, prices are shared from now on:
+             seen from every page, the whole text in the tooltip -->
+        <TextBlock x:Name="CaptureHint" Text="{Binding FootText, Source={x:Static albionHub:AlbionHubModule.Status}}"
+                   ToolTip="{Binding FootText, Source={x:Static albionHub:AlbionHubModule.Status}}"
+                   Visibility="{Binding HasFoot, Source={x:Static albionHub:AlbionHubModule.Status}, Converter={StaticResource AlbionHub.BoolToVisibility}}"
                    FontSize="12" Foreground="{DynamicResource SolidColorBrush.Accent.Yellow.1}" TextTrimming="CharacterEllipsis"
                    VerticalAlignment="Bottom" Margin="230,0,90,5" />
 

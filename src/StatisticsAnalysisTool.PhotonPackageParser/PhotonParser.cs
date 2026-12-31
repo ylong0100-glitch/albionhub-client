@@ -252,6 +252,10 @@ public abstract class PhotonParser : IPhotonReceiver
                     OnEvent(eventData.Code, eventData.Parameters);
                     break;
                 }
+            case MessageType.EncryptedResponse:
+                // AlbionHub: one answer encrypted inside an open packet (the market's, for some characters)
+                OnEncrypted();
+                break;
         }
     }
 

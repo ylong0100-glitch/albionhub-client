@@ -6,7 +6,10 @@ using StatisticsAnalysisTool.Network;
 using StatisticsAnalysisTool.Network.Manager;
 using StatisticsAnalysisTool.ViewModels;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
+using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -15,8 +18,9 @@ namespace StatisticsAnalysisTool.AlbionHub;
 
 /// <summary>
 /// The AlbionHub part of the client. SAT's own code only calls Attach (packet receiver), Start (after the tracking
-/// controller exists) and Stop (closing). Nothing leaves the computer until the player links an albionhub.cn account,
-/// and then only while the game talks to the Asia server.
+/// controller exists) and Stop (closing). Linked to no albionhub.cn account it sends the market orders the player looks at
+/// to the site's public prices, and nothing else (UploadQueue.OpenFields; the page says so and has the switch). Trades and
+/// play numbers need an account. All of it only while the game talks to the Asia server.
 /// </summary>
 public static class AlbionHubModule
 {
@@ -35,8 +39,6 @@ public static class AlbionHubModule
     private static UploadQueue _queue;
     private static PlayStats _play;
 
-    // 你在这里: the newest map waits here; one sender at a time, so an older map never lands after a newer one
-
     public static void Attach(ReceiverBuilder builder)
     {
         builder.AddObserver(Observer);
@@ -52,14 +54,39 @@ public static class AlbionHubModule
             var hasToken = !string.IsNullOrEmpty(Settings.ReadToken());
             Status.Linked = hasToken;
             Status.AccountName = hasToken ? Settings.LinkedName : string.Empty;
+            Status.IsPrivate = Settings.Private;
+            ShowShareHint();
 
+            Observer.Seen = page =>
+            {
+                Status.ServerHint = ServerHint();
+                Status.LastRead = LastRead(page);
+            };
             Observer.Scans = rows =>
             {
-                if (Status.Linked && Settings.UploadScans && !Status.ScansOff && IsAsia())
+                if (Status.ScansOff || !IsAsia())
                 {
-                    _queue.Add(rows, Who(), false, Settings.Private);
+                    return;
+                }
+
+                if (Status.Linked)
+                {
+                    if (Settings.UploadScans)
+                    {
+                        _queue.Add(rows, Who(), false, Status.IsPrivate);
+                    }
+                }
+                else if (Settings.ShareOpen && !Status.OpenOff)
+                {
+                    _queue.AddOpen(rows);
                 }
             };
+            Observer.Place = (market, unusable) =>
+            {
+                Status.Market = market;
+                Status.MarketMissing = unusable;
+            };
+            Observer.Announce(ClusterController.CurrentCluster?.Index);
             Observer.EncryptionSeen = encrypted => Status.Encrypted = encrypted;
             tracking.TradeController.TradesAdded += trades =>
             {
@@ -135,17 +162,131 @@ public static class AlbionHubModule
         }
     }
 
-    private static bool IsAsia()
+    private static bool IsAsia() => Server() == ServerLocation.Asia;
+
+    private static ServerLocation Server()
     {
         try
         {
             return ServiceLocator.IsServiceInDictionary<AlbionServerDetectionService>()
-                   && ServiceLocator.Resolve<AlbionServerDetectionService>().CurrentServerLocation == ServerLocation.Asia;
+                ? ServiceLocator.Resolve<AlbionServerDetectionService>().CurrentServerLocation
+                : ServerLocation.Unknown;
         }
         catch
         {
-            return false;
+            return ServerLocation.Unknown;
         }
+    }
+
+    /// <summary>Why the orders just read are not sent: another server, or (in the first seconds) none known yet.</summary>
+    private static string ServerHint() => Server() switch
+    {
+        ServerLocation.Asia => string.Empty,
+        ServerLocation.Unknown => AlbionHubText.Get("AH_SERVER_WAIT"),
+        _ => AlbionHubText.Get("AH_OTHER_SERVER")
+    };
+
+    /// <summary>What the page shows of the last list read: the time, the item (or how many) and the orders.</summary>
+    private static string LastRead(List<JsonObject> rows)
+    {
+        try
+        {
+            var items = rows.Select(r => r["item"]?.GetValue<string>() ?? string.Empty).Distinct().ToArray();
+            LastItem = items[0];
+            var name = ItemController.GetItemByUniqueName(items[0])?.LocalizedName;
+            name = string.IsNullOrEmpty(name) ? items[0] : name;
+            var what = items.Length == 1 ? name : string.Format(AlbionHubText.Get("AH_READ_ITEMS"), name, items.Length);
+            return $"{DateTime.Now:HH:mm:ss}  {what}  {rows.Count} {AlbionHubText.Get("AH_SCANS_SENT")}";
+        }
+        catch (Exception e)
+        {
+            Log.Warning(e, "AlbionHub could not name the last item");
+            return $"{DateTime.Now:HH:mm:ss}  {rows.Count} {AlbionHubText.Get("AH_SCANS_SENT")}";
+        }
+    }
+
+    /// <summary>The item of the last list read: the page links to its prices on the site.</summary>
+    public static string LastItem { get; private set; } = string.Empty;
+
+    /// <summary>
+    /// Sharing without an account is new in 1.0.8 and on by itself: until the player has opened the AlbionHub page, the footer of
+    /// every page says that it is on and where to turn it off.
+    /// </summary>
+    private static void ShowShareHint()
+    {
+        Status.ShareHint = !Status.Linked && Settings is { ShareOpen: true, ShareOpenSeen: false } ? AlbionHubText.Get("AH_SHARE_HINT") : string.Empty;
+    }
+
+    /// <summary>匿名共享集市价格 on or off. What still waits goes with it.</summary>
+    public static void SetShareOpen(bool on)
+    {
+        Settings.ShareOpen = on;
+        Settings.Save();
+        Status.Message = string.Empty;
+        if (!on)
+        {
+            _queue?.DropOpen();
+        }
+    }
+
+    /// <summary>The AlbionHub page was opened.</summary>
+    public static void PageSeen()
+    {
+        if (!Status.Linked && !Settings.ShareOpenSeen)
+        {
+            Settings.ShareOpenSeen = true;
+            Settings.Save();
+        }
+
+        Status.ShareHint = string.Empty;
+        if (Status.Linked && DateTime.UtcNow - _asked > TimeSpan.FromSeconds(30))
+        {
+            // the switch may have been turned on the site since
+            _asked = DateTime.UtcNow;
+            _ = AccountAsync();
+        }
+    }
+
+    private static DateTime _asked = DateTime.MinValue;
+    private static int _privateTurn;
+
+    /// <summary>
+    /// 私人数据 on or off. It is the account's switch, the same as on the site; until 1.0.8 the program had one of its own beside
+    /// it, and turning that off changed nothing while the account's was on. On counts from this moment; off only once the
+    /// site has taken it, so the page never says public while the site still keeps them private.
+    /// </summary>
+    public static async Task SetPrivateAsync(bool on)
+    {
+        var turn = ++_privateTurn;
+        if (on)
+        {
+            Settings.Private = true;
+            Settings.Save();
+            Status.IsPrivate = true;
+        }
+
+        var answer = await Api.PrivateAsync(Settings.ReadToken(), on, CancellationToken.None);
+        if (turn != _privateTurn)
+        {
+            // turned again meanwhile: the later click decides
+            return;
+        }
+
+        if (answer.Ok)
+        {
+            Settings.Private = on;
+            Settings.PrivateFromSite = true;
+            Settings.Save();
+        }
+        else if (on && answer.Status == 403)
+        {
+            Settings.PrivateFromSite = false;
+            Settings.Save();
+        }
+
+        // 403: an account without 高级版 cannot turn the site's switch on; the program's keeps them private all the same
+        Status.Message = answer.Ok || (on && answer.Status == 403) ? string.Empty : AlbionHubText.Get("AH_MSG_PRIVATE");
+        Status.IsPrivate = Settings.Private;
     }
 
     private static UploadQueue.CharInfo Who()
@@ -177,6 +318,7 @@ public static class AlbionHubModule
                 Status.ScansOff = tooOld || config.Bool("upload", "scan") == false;
                 Status.TradesOff = tooOld || config.Bool("upload", "trade") == false;
                 Status.StatsOff = tooOld || config.Bool("upload", "stats") == false;
+                Status.OpenOff = tooOld || config.Bool("upload", "open") == false;
 
                 // a newer version installs itself; the program closes and reopens
                 if (await TryUpdateAsync(config))
@@ -185,30 +327,44 @@ public static class AlbionHubModule
                 }
             }
 
-            var token = Settings.ReadToken();
-            if (string.IsNullOrEmpty(token))
-            {
-                return;
-            }
-
-            var me = await Api.MeAsync(token, CancellationToken.None);
-            if (me.Ok)
-            {
-                Status.AccountName = me.Str("user", "name") ?? Settings.LinkedName;
-                if (Status.AccountName != Settings.LinkedName)
-                {
-                    Settings.LinkedName = Status.AccountName;
-                    Settings.Save();
-                }
-            }
-            else if (me.Status == 401)
-            {
-                SetUnlinked(AlbionHubText.Get("AH_MSG_UNLINKED"));
-            }
+            await AccountAsync();
         }
         catch (Exception e)
         {
             Log.Warning(e, "AlbionHub start check failed");
+        }
+    }
+
+    /// <summary>Whose token this is, whether it still works, and the account's 私人数据 switch.</summary>
+    private static async Task AccountAsync()
+    {
+        var token = Settings.ReadToken();
+        if (string.IsNullOrEmpty(token))
+        {
+            return;
+        }
+
+        var me = await Api.MeAsync(token, CancellationToken.None);
+        if (me.Ok)
+        {
+            Status.AccountName = me.Str("user", "name") ?? Settings.LinkedName;
+            if (Status.AccountName != Settings.LinkedName)
+            {
+                Settings.LinkedName = Status.AccountName;
+                Settings.Save();
+            }
+
+            // private when either says so: nothing becomes public that the player kept private in one of the two places
+            var site = me.Flag("account_private") ?? true;
+            Settings.Private = site || (Settings.Private && !Settings.PrivateFromSite);
+            Settings.PrivateFromSite = Settings.PrivateFromSite || Settings.Private == site;
+            Settings.Save();
+            Status.Member = me.Flag("member") ?? true;
+            Status.IsPrivate = Settings.Private;
+        }
+        else if (me.Status == 401)
+        {
+            SetUnlinked(AlbionHubText.Get("AH_MSG_UNLINKED"));
         }
     }
 
@@ -257,7 +413,16 @@ public static class AlbionHubModule
                     Settings.LinkedName = poll.Str("user", "name") ?? string.Empty;
                     Settings.Save();
                     Status.AccountName = Settings.LinkedName;
+
+                    // a new link starts with the account's own setting (高级版: private, 免费版: public)
+                    var me = await Api.MeAsync(token, CancellationToken.None);
+                    Settings.Private = me.Flag("account_private") ?? true;
+                    Settings.PrivateFromSite = true;
+                    Settings.Save();
+                    Status.Member = me.Flag("member") ?? true;
+                    Status.IsPrivate = Settings.Private;
                     Status.Linked = true;
+                    Status.ShareHint = string.Empty;
                     Status.Message = string.Empty;
                     return;
                 }
@@ -337,6 +502,13 @@ public static class AlbionHubModule
 
     private static void SetUnlinked(string message)
     {
+        // what was private does not become public because the link is gone: sharing stops until the player turns it on
+        if (Status.Linked && Status.IsPrivate && Settings.ShareOpen)
+        {
+            Settings.ShareOpen = false;
+            message = $"{message} {AlbionHubText.Get("AH_MSG_PAUSED")}".Trim();
+        }
+
         Settings.WriteToken(string.Empty);
         Settings.LinkedName = string.Empty;
         Settings.Save();

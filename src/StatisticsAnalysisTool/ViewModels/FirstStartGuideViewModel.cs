@@ -45,6 +45,12 @@ public class FirstStartGuideViewModel : BaseViewModel
         SelectedLanguageOption = GetInitialLanguageOption();
         SelectedStartupUserDataServerOption = GetInitialStartupUserDataServerOption();
         MainGameFolderPath = SettingsController.CurrentSettings.MainGameFolderPath ?? string.Empty;
+        if (string.IsNullOrEmpty(MainGameFolderPath))
+        {
+            // AlbionHub: found by itself where it can be, so this step only needs "Next"
+            MainGameFolderPath = AlbionHub.FirstStart.GameFolder(IsValidMainGameFolder);
+        }
+
         SelectedPacketProvider = SettingsController.CurrentSettings.PacketProvider;
         InitNavigationTabOptions();
 
@@ -388,6 +394,8 @@ public class FirstStartGuideViewModel : BaseViewModel
     {
         var currentCulture = SettingsController.CurrentSettings.CurrentCultureIetfLanguageTag;
         return LanguageOptions.FirstOrDefault(x => string.Equals(x.Language.FileName, currentCulture, StringComparison.OrdinalIgnoreCase))
+               // AlbionHub: Chinese on a Chinese Windows
+               ?? LanguageOptions.FirstOrDefault(x => string.IsNullOrEmpty(currentCulture) && string.Equals(x.Language.FileName, AlbionHub.FirstStart.Language(System.Globalization.CultureInfo.CurrentUICulture.Name), StringComparison.OrdinalIgnoreCase))
                ?? LanguageOptions.FirstOrDefault(x => string.Equals(x.Language.FileName, "en-US", StringComparison.OrdinalIgnoreCase))
                ?? LanguageOptions.FirstOrDefault();
     }
@@ -396,7 +404,7 @@ public class FirstStartGuideViewModel : BaseViewModel
     {
         var startupServerLocation = NormalizeStartupUserDataServerLocation(SettingsController.CurrentSettings.StartupUserDataServerLocation);
         return StartupUserDataServerOptions.FirstOrDefault(x => x.ServerLocation == startupServerLocation)
-               ?? StartupUserDataServerOptions.FirstOrDefault(x => x.ServerLocation == ServerLocation.Europe)
+               ?? StartupUserDataServerOptions.FirstOrDefault(x => x.ServerLocation == AlbionHub.FirstStart.Server)
                ?? StartupUserDataServerOptions.FirstOrDefault();
     }
 
@@ -612,7 +620,7 @@ public class FirstStartGuideViewModel : BaseViewModel
 
     private static ServerLocation NormalizeStartupUserDataServerLocation(ServerLocation serverLocation)
     {
-        return IsKnownUserDataServer(serverLocation) ? serverLocation : ServerLocation.Europe;
+        return IsKnownUserDataServer(serverLocation) ? serverLocation : AlbionHub.FirstStart.Server;
     }
 
     private static bool IsKnownUserDataServer(ServerLocation serverLocation)

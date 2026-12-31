@@ -17,7 +17,8 @@ public class SettingsObject
     public string PacketFilter { get; set; } = LibpcapPacketProvider.DefaultPacketFilter;
     public PacketProviderKind PacketProvider { get; set; } = PacketProviderKind.Npcap;
     public ServerType ServerType { get; set; } = ServerType.Live; // 0: Live, 1: Staging, 2: Playground
-    public ServerLocation StartupUserDataServerLocation { get; set; } = ServerLocation.Europe;
+    // AlbionHub: the site is for the Asia server
+    public ServerLocation StartupUserDataServerLocation { get; set; } = ServerLocation.Asia;
     public string MainTrackingCharacterName { get; set; }
     public int BackupIntervalByDays { get; set; } = 1;
     public int MaximumNumberOfBackups { get; set; } = 10;

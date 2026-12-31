@@ -12,8 +12,10 @@ using System.Threading.Tasks;
 namespace StatisticsAnalysisTool.AlbionHub;
 
 /// <summary>
-/// Rows wait here and go up every 15 seconds (sooner when 500 are waiting or a trade came in), one request per character
-/// and 私人数据 setting, gzipped. Network or server trouble: tried again later, waiting longer each time (up to 10 minutes).
+/// Rows wait here and go up two seconds after the last page of the market window was read (ten at most; a trade at once),
+/// one request per character and 私人数据 setting, gzipped. Open rows come from a client that is linked to no account: they go
+/// to the site's public prices without a token, and carry nothing but the order itself (OpenRow).
+/// Network or server trouble: tried again later, waiting longer each time (up to 10 minutes).
 /// A batch the site refuses (4xx) is dropped so it cannot block the rest. A rejected token (401) unlinks the client. The
 /// queue keeps at most 20,000 rows and drops the oldest.
 /// </summary>
@@ -30,6 +32,8 @@ public sealed class UploadQueue
     private readonly SemaphoreSlim _sending = new(1, 1);
     private CancellationTokenSource _cts;
     private DateTime _notBefore = DateTime.MinValue;
+    private DateTime _first = DateTime.MinValue;
+    private DateTime _due = DateTime.MaxValue;
     private int _failures;
 
     /// <summary>Private is fixed when the row is taken: switching 私人数据 later never makes an earlier row public.</summary>
@@ -39,6 +43,21 @@ public sealed class UploadQueue
         public bool Private { get; init; }
         public JsonObject Row { get; init; }
         public bool IsTrade { get; init; }
+        public bool Open { get; init; }
+    }
+
+    /// <summary>All that leaves the computer without an account: the item, its quality, the market, the side, price, units and time.</summary>
+    internal static readonly string[] OpenFields = ["k", "item", "q", "city", "side", "price", "amount", "at"];
+
+    internal static JsonObject OpenRow(JsonObject row)
+    {
+        var open = new JsonObject();
+        foreach (var name in OpenFields)
+        {
+            open[name] = row[name]?.DeepClone();
+        }
+
+        return open;
     }
 
     public sealed record CharInfo(string Id, string Name, string Guild);
@@ -53,15 +72,19 @@ public sealed class UploadQueue
         _status = status;
     }
 
-    public void Add(IEnumerable<JsonObject> rows, CharInfo who, bool isTrade, bool isPrivate)
+    public void Add(IEnumerable<JsonObject> rows, CharInfo who, bool isTrade, bool isPrivate) =>
+        Add(rows.Select(r => new Queued { Char = who, Private = isPrivate, Row = r, IsTrade = isTrade }).ToList(), isTrade);
+
+    /// <summary>Market orders of a client that is linked to no account.</summary>
+    public void AddOpen(IEnumerable<JsonObject> rows) => Add(rows.Select(r => new Queued { Row = OpenRow(r), Open = true }).ToList(), false);
+
+    private void Add(List<Queued> rows, bool atOnce)
     {
-        var added = 0;
         lock (_lock)
         {
             foreach (var r in rows)
             {
-                _rows.AddLast(new Queued { Char = who, Private = isPrivate, Row = r, IsTrade = isTrade });
-                added++;
+                _rows.AddLast(r);
             }
 
             while (_rows.Count > MaxRows)
@@ -70,12 +93,54 @@ public sealed class UploadQueue
             }
 
             _status.Waiting = _rows.Count;
+            if (rows.Count == 0)
+            {
+                return;
+            }
+
+            // two seconds after the last page, ten after the first
+            var now = DateTime.UtcNow;
+            _first = _due == DateTime.MaxValue ? now : _first;
+            var due = now.AddSeconds(2);
+            _due = atOnce ? now : due < _first.AddSeconds(10) ? due : _first.AddSeconds(10);
         }
 
-        if (added > 0 && (isTrade || _status.Waiting >= 500))
+        _wake.Release();
+    }
+
+    private TimeSpan UntilDue()
+    {
+        lock (_lock)
         {
-            _wake.Release();
+            var next = _due > _notBefore ? _due : _notBefore;
+            var left = _rows.Count == 0 || _due == DateTime.MaxValue ? TimeSpan.FromSeconds(15) : next - DateTime.UtcNow;
+            return left < TimeSpan.Zero ? TimeSpan.Zero : left > TimeSpan.FromSeconds(15) ? TimeSpan.FromSeconds(15) : left;
         }
+    }
+
+    /// <summary>Sharing was turned off: what still waits stays here.</summary>
+    public void DropOpen()
+    {
+        lock (_lock)
+        {
+            Remove(n => n.Open);
+        }
+    }
+
+    private void Remove(Func<Queued, bool> which)
+    {
+        for (var node = _rows.First; node != null;)
+        {
+            var next = node.Next;
+            if (which(node.Value))
+            {
+                _rows.Remove(node);
+            }
+
+            node = next;
+        }
+
+        _status.Waiting = _rows.Count;
     }
 
     public void Clear()
@@ -83,6 +148,7 @@ public sealed class UploadQueue
         lock (_lock)
         {
             _rows.Clear();
+            _due = DateTime.MaxValue;
             _status.Waiting = 0;
         }
     }
@@ -115,14 +181,14 @@ public sealed class UploadQueue
         {
             try
             {
-                await _wake.WaitAsync(TimeSpan.FromSeconds(15), ct).ConfigureAwait(false);
+                await _wake.WaitAsync(UntilDue(), ct).ConfigureAwait(false);
             }
             catch (OperationCanceledException)
             {
                 return;
             }
 
-            if (DateTime.UtcNow < _notBefore)
+            if (UntilDue() > TimeSpan.Zero)
             {
                 continue;
             }
@@ -145,10 +211,6 @@ public sealed class UploadQueue
     private async Task FlushAsync(CancellationToken ct)
     {
         var token = _settings.ReadToken();
-        if (string.IsNullOrEmpty(token))
-        {
-            return;
-        }
 
         await _sending.WaitAsync(ct).ConfigureAwait(false);
         try
@@ -158,8 +220,16 @@ public sealed class UploadQueue
                 List<LinkedListNode<Queued>> batch;
                 lock (_lock)
                 {
+                    if (string.IsNullOrEmpty(token))
+                    {
+                        // an account's rows never go up without it
+                        Remove(n => !n.Open);
+                    }
+
                     if (_rows.First == null)
                     {
+                        _due = DateTime.MaxValue;
+                        _status.Waiting = 0;
                         return;
                     }
 
@@ -168,14 +238,17 @@ public sealed class UploadQueue
                     batch = new List<LinkedListNode<Queued>>();
                     for (var node = _rows.First; node != null && batch.Count < BatchRows; node = node.Next)
                     {
-                        if (node.Value.Char == first.Char && node.Value.Private == first.Private)
+                        if (node.Value.Open == first.Open && node.Value.Char == first.Char && node.Value.Private == first.Private)
                         {
                             batch.Add(node);
                         }
                     }
                 }
 
-                var answer = await _api.UploadAsync(token, Pack(batch), ct).ConfigureAwait(false);
+                var open = batch[0].Value.Open;
+                var answer = open
+                    ? await _api.OpenAsync(PackOpen(batch.Select(n => n.Value.Row)), ct).ConfigureAwait(false)
+                    : await _api.UploadAsync(token, Pack(batch), ct).ConfigureAwait(false);
                 if (answer.Ok)
                 {
                     Drop(batch);
@@ -187,7 +260,7 @@ public sealed class UploadQueue
                     continue;
                 }
 
-                if (answer.Status == 401)
+                if (answer.Status == 401 && !open)
                 {
                     Clear();
                     Unlinked?.Invoke();
@@ -215,6 +288,7 @@ public sealed class UploadQueue
                 {
                     // the site will never take this batch (wrong server, malformed …): drop it, keep the rest moving
                     Log.Warning("AlbionHub upload refused: {Status} {Error}", answer.Status, answer.Error);
+                    _status.Message = answer.Status == 403 ? AlbionHubText.Get("AH_MSG_REGION") : _status.Message;
                     Drop(batch);
                     continue;
                 }
@@ -263,6 +337,19 @@ public sealed class UploadQueue
             // a node belongs to one parent: clone, so a batch that has to be sent again can be packed again
             ["batch"] = new JsonArray(batch.Select(n => (JsonNode) n.Value.Row.DeepClone()).ToArray()),
         };
+        return Zip(body);
+    }
+
+    /// <summary>What a client without an account sends: no character, no computer name, no number of this installation.</summary>
+    internal static byte[] PackOpen(IEnumerable<JsonObject> rows) => Zip(new JsonObject
+    {
+        ["v"] = 1,
+        ["server"] = "asia",
+        ["batch"] = new JsonArray(rows.Select(r => (JsonNode) r.DeepClone()).ToArray()),
+    });
+
+    private static byte[] Zip(JsonObject body)
+    {
         var json = Encoding.UTF8.GetBytes(body.ToJsonString());
         using var ms = new MemoryStream();
         using (var gz = new GZipStream(ms, CompressionLevel.Fastest, true))

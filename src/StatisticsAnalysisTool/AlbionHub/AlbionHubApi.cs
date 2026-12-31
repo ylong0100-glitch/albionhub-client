@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -21,7 +22,7 @@ public sealed class AlbionHubApi
     private readonly HttpClient _http;
 
     /// <summary>The AlbionHub part's own version (the site compares it); the release tag ah-vX.Y.Z must match.</summary>
-    public const string ModuleVersion = "1.0.7";
+    public const string ModuleVersion = "1.0.8";
 
     public static string Version => ModuleVersion;
 
@@ -68,6 +69,9 @@ public sealed class AlbionHubApi
 
             return v.TryGetValue(out double d) && d is >= int.MinValue and <= int.MaxValue ? (int) d : null;
         }
+
+        /// <summary>A top-level true or false, or null.</summary>
+        public bool? Flag(string name) => Body is JsonObject o && o[name] is JsonValue v && v.TryGetValue(out bool b) ? b : null;
 
         public bool? Bool(string obj, string name) => Body is JsonObject o && o[obj] is JsonObject inner && inner[name] is JsonValue v && v.TryGetValue(out bool b) ? b : null;
 
@@ -158,6 +162,25 @@ public sealed class AlbionHubApi
     public Task<Answer> StatsAsync(string token, byte[] gzippedJson, CancellationToken ct)
     {
         var req = Authed(HttpMethod.Post, "/api/client/v1/stats", token);
+        var content = new ByteArrayContent(gzippedJson);
+        content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
+        content.Headers.ContentEncoding.Add("gzip");
+        req.Content = content;
+        return SendAsync(req, ct);
+    }
+
+    /// <summary>私人数据, the account's switch: the same one as on the site.</summary>
+    public Task<Answer> PrivateAsync(string token, bool on, CancellationToken ct)
+    {
+        var req = Authed(HttpMethod.Post, "/api/client/v1/private", token);
+        req.Content = Json(new Dictionary<string, bool> { ["private"] = on });
+        return SendAsync(req, ct);
+    }
+
+    /// <summary>Market orders for the public prices from a client without an account: no token. The JSON already gzipped.</summary>
+    public Task<Answer> OpenAsync(byte[] gzippedJson, CancellationToken ct)
+    {
+        var req = new HttpRequestMessage(HttpMethod.Post, Url("/api/client/v1/public"));
         var content = new ByteArrayContent(gzippedJson);
         content.Headers.ContentType = new MediaTypeHeaderValue("application/json");
         content.Headers.ContentEncoding.Add("gzip");

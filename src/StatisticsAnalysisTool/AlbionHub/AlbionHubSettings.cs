@@ -18,8 +18,17 @@ public sealed class AlbionHubSettings
 
     public string SiteUrl { get; set; } = DefaultSite;
 
+    /// <summary>Linked to no account: the market orders seen go to the site's public prices, without a name (on by default).</summary>
+    public bool ShareOpen { get; set; } = true;
+
+    /// <summary>The player has opened the AlbionHub page, which says so, since that began (1.0.8).</summary>
+    public bool ShareOpenSeen { get; set; }
+
     /// <summary>私人数据: the market orders seen stay with the account (on by default).</summary>
     public bool Private { get; set; } = true;
+
+    /// <summary>私人数据 was set through the account at least once (1.0.8): from then on the site's switch is the only one.</summary>
+    public bool PrivateFromSite { get; set; }
 
     public bool UploadScans { get; set; } = true;
 
@@ -41,6 +50,9 @@ public sealed class AlbionHubSettings
     private static string FilePath => Path.Combine(Dir, "albionhub.json");
     private static string TokenPath => Path.Combine(Dir, "token.bin");
     private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("AlbionHubClient/token/v1");
+
+    /// <summary>Settings kept in memory only (tests).</summary>
+    internal bool InMemory { get; init; }
 
     public static AlbionHubSettings Load()
     {
@@ -75,6 +87,11 @@ public sealed class AlbionHubSettings
 
     public void Save()
     {
+        if (InMemory)
+        {
+            return;
+        }
+
         try
         {
             Directory.CreateDirectory(Dir);
@@ -90,6 +107,11 @@ public sealed class AlbionHubSettings
 
     public string ReadToken()
     {
+        if (InMemory)
+        {
+            return _token;
+        }
+
         try
         {
             if (!File.Exists(TokenPath))
@@ -107,8 +129,16 @@ public sealed class AlbionHubSettings
         }
     }
 
+    private string _token = string.Empty;
+
     public void WriteToken(string token)
     {
+        if (InMemory)
+        {
+            _token = token ?? string.Empty;
+            return;
+        }
+
         try
         {
             Directory.CreateDirectory(Dir);

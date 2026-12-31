@@ -31,6 +31,14 @@
                         <!-- not linked -->
                         <StackPanel Margin="0,12,0,0" Visibility="{Binding Status.NotLinked, Converter={StaticResource AlbionHub.BoolToVisibility}}">
                             <TextBlock Text="{Binding T[AH_NOT_LINKED]}" Style="{StaticResource Settings.OptionTitle}" />
+                            <!-- without an account the prices are shared, nothing else is sent -->
+                            <CheckBox IsChecked="{Binding ShareOpen}" Margin="0,12,0,4" Style="{StaticResource Settings.OptionCheckBox}">
+                                <StackPanel>
+                                    <TextBlock Text="{Binding T[AH_SHARE]}" Style="{StaticResource Settings.OptionTitle}" />
+                                    <TextBlock Text="{Binding T[AH_SHARE_TEXT]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </CheckBox>
+                            <TextBlock Text="{Binding T[AH_LINK_GAINS]}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" Margin="0,8,0,0" />
                             <Button Content="{Binding T[AH_LINK]}" Style="{StaticResource Settings.Button}" Height="36" Margin="0,10,0,0"
                                     HorizontalAlignment="Left" FontWeight="SemiBold" Click="Link_Click"
                                     Visibility="{Binding Status.NotPairing, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
@@ -54,6 +62,7 @@
                                 <TextBlock Text="{Binding T[AH_LINKED_AS]}" Style="{StaticResource Settings.OptionTitle}" FontWeight="Normal" VerticalAlignment="Center" />
                                 <TextBlock Text="{Binding Status.AccountName}" Style="{StaticResource Settings.OptionTitle}" FontSize="14" VerticalAlignment="Center" />
                             </StackPanel>
+                            <TextBlock Text="{Binding Status.ModeText}" Style="{StaticResource Settings.DescriptionText}" TextWrapping="Wrap" Margin="0,6,0,0" />
                             <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
                                 <Button Content="{Binding T[AH_OPEN_ME]}" Style="{StaticResource Settings.Button}" Height="32" Click="OpenMe_Click" />
                                 <Button Content="{Binding T[AH_UNLINK]}" Style="{StaticResource Settings.Button}" Height="32" Margin="10,0,0,0" Click="Unlink_Click" />
@@ -66,8 +75,8 @@
                 </StackPanel>
             </Border>
 
-            <!-- switches -->
-            <Border Style="{StaticResource Settings.Card}">
+            <!-- switches: all of them need an account -->
+            <Border Style="{StaticResource Settings.Card}" Visibility="{Binding Status.Linked, Converter={StaticResource AlbionHub.BoolToVisibility}}">
                 <StackPanel Margin="14,12,14,4">
                     <CheckBox IsChecked="{Binding Private}" Margin="0,0,0,14" Style="{StaticResource Settings.OptionCheckBox}">
                         <StackPanel>
@@ -111,21 +120,37 @@
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
                     <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding T[AH_VERSION]}" Style="{StaticResource Settings.DescriptionText}" />
                     <TextBlock Grid.Row="0" Grid.Column="2" Text="{Binding Version, Mode=OneWay}" Style="{StaticResource Settings.OptionTitle}" />
                     <TextBlock Grid.Row="1" Grid.Column="0" Text="{Binding T[AH_SERVER]}" Style="{StaticResource Settings.DescriptionText}" />
                     <TextBlock Grid.Row="1" Grid.Column="2" Text="{Binding Status.Server}" Style="{StaticResource Settings.OptionTitle}" />
-                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding T[AH_SENT]}" Style="{StaticResource Settings.DescriptionText}" />
-                    <TextBlock Grid.Row="2" Grid.Column="2" Style="{StaticResource Settings.OptionTitle}">
+                    <TextBlock Grid.Row="2" Grid.Column="0" Text="{Binding T[AH_MARKET]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="2" Grid.Column="2" Text="{Binding Status.MarketText}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding T[AH_READ]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Status.LastRead}" Style="{StaticResource Settings.OptionTitle}" TextWrapping="Wrap" />
+                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{Binding T[AH_SENT]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="4" Grid.Column="2" Style="{StaticResource Settings.OptionTitle}">
                         <Run Text="{Binding Status.ScansSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_SCANS_SENT], Mode=OneWay}" /> · <Run Text="{Binding Status.TradesSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_TRADES_SENT], Mode=OneWay}" /> · <Run Text="{Binding Status.StatsSent, Mode=OneWay}" /> <Run Text="{Binding T[AH_STATS_SENT], Mode=OneWay}" />
                     </TextBlock>
-                    <TextBlock Grid.Row="3" Grid.Column="0" Text="{Binding T[AH_WAITING]}" Style="{StaticResource Settings.DescriptionText}" />
-                    <TextBlock Grid.Row="3" Grid.Column="2" Text="{Binding Status.Waiting}" Style="{StaticResource Settings.OptionTitle}" />
-                    <TextBlock Grid.Row="4" Grid.Column="0" Text="{Binding T[AH_LAST]}" Style="{StaticResource Settings.DescriptionText}" />
-                    <TextBlock Grid.Row="4" Grid.Column="2" Text="{Binding Status.LastUploadText}" Style="{StaticResource Settings.OptionTitle}" />
-                    <TextBlock Grid.Row="5" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding T[AH_ENCRYPTED]}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
+                    <TextBlock Grid.Row="5" Grid.Column="0" Text="{Binding T[AH_WAITING]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="5" Grid.Column="2" Text="{Binding Status.Waiting}" Style="{StaticResource Settings.OptionTitle}" />
+                    <TextBlock Grid.Row="6" Grid.Column="0" Text="{Binding T[AH_LAST]}" Style="{StaticResource Settings.DescriptionText}" />
+                    <TextBlock Grid.Row="6" Grid.Column="2" Text="{Binding Status.LastUploadText}" Style="{StaticResource Settings.OptionTitle}" />
+                    <!-- why nothing arrives on the site -->
+                    <TextBlock Grid.Row="7" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding Status.MarketHint}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
+                               Visibility="{Binding Status.MarketMissing, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
+                    <TextBlock Grid.Row="8" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding Status.ServerHint}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
+                               Visibility="{Binding Status.HasServerHint, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
+                    <TextBlock Grid.Row="9" Grid.Column="0" Grid.ColumnSpan="3" Text="{Binding T[AH_ENCRYPTED]}" Style="{StaticResource Settings.WarningText}" TextWrapping="Wrap"
                                Visibility="{Binding Status.EncryptedVisible, Converter={StaticResource AlbionHub.BoolToVisibility}}" />
+                    <Button Grid.Row="10" Grid.Column="0" Grid.ColumnSpan="3" Content="{Binding T[AH_OPEN_PRICE]}" Style="{StaticResource Settings.Button}" Height="32" Margin="0,12,0,0"
+                            HorizontalAlignment="Left" Click="OpenPrice_Click" />
                 </Grid>
             </Border>
             <!-- the GPL-3.0 line is on the Settings page (AlbionHubLicenseLine) -->

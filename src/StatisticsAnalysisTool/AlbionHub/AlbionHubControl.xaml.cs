@@ -8,7 +8,22 @@ public partial class AlbionHubControl : UserControl
     public AlbionHubControl()
     {
         InitializeComponent();
-        DataContext = new AlbionHubViewModel();
+        var model = new AlbionHubViewModel();
+        DataContext = model;
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                model.Refresh();
+                AlbionHubModule.PageSeen();
+            }
+        };
+    }
+
+    private void OpenPrice_Click(object sender, RoutedEventArgs e)
+    {
+        var item = AlbionHubModule.LastItem;
+        AlbionHubModule.OpenSite(string.IsNullOrEmpty(item) ? "/market" : $"/market?item={System.Uri.EscapeDataString(item)}");
     }
 
     private async void Link_Click(object sender, RoutedEventArgs e)
