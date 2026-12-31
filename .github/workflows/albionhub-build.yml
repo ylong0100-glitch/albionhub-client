@@ -74,6 +74,37 @@ jobs:
             -p:PublishReadyToRun=false `
             -p:LocalInstallerBuild=true
 
+      # SkiaSharp and HarfBuzz bring their debug files along (107 MB, a sixth of the installer) and list them as native
+      # libraries, and some libraries bring their documentation. Everything below (tests, zip, installer) uses what is left.
+      - name: Leave out debug files
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $out = 'src\StatisticsAnalysisTool\bin\Release\publish'
+          function Get-Size { [math]::Round((Get-ChildItem $out -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1) }
+          $before = Get-Size
+          $drop = @(Get-ChildItem $out -Recurse -File | Where-Object {
+            ($_.Extension -eq '.pdb' -and $_.Name -ne 'StatisticsAnalysisTool.pdb') -or
+            ($_.Extension -eq '.xml' -and (Test-Path ([IO.Path]::ChangeExtension($_.FullName, '.dll'))))
+          })
+          $drop | ForEach-Object { "  $($_.Name) $([math]::Round($_.Length / 1MB, 1)) MB" }
+          $drop | Remove-Item -Force
+          # the program's list of its files must not name what is gone, or it would not start
+          $deps = Join-Path $out 'StatisticsAnalysisTool.deps.json'
+          $j = Get-Content $deps -Raw | ConvertFrom-Json -AsHashtable
+          $n = 0
+          foreach ($target in @($j['targets'].Values)) {
+            foreach ($lib in @($target.Values)) {
+              foreach ($kind in 'native', 'runtime', 'runtimeTargets') {
+                if (-not $lib.Contains($kind)) { continue }
+                foreach ($key in @($lib[$kind].Keys)) { if ($key -like '*.pdb') { $lib[$kind].Remove($key); $n++ } }
+              }
+            }
+          }
+          $j | ConvertTo-Json -Depth 100 | Set-Content $deps -Encoding utf8NoBOM
+          if ((Get-Content $deps -Raw) -match '\.pdb"') { throw 'the list still names a debug file' }
+          "$before MB -> $(Get-Size) MB, $n entries left out of the list"
+
       # Start a copy of the build twice. A fresh install must open the setup guide; with the guide marked done it must
       # get as far as asking for the game folder (this machine has no Albion Online, so the main window is checked on a
       # player's PC). Screens are kept as an artifact.
