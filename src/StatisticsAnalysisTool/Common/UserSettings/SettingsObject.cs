@@ -94,7 +94,8 @@ public class SettingsObject
     [JsonPropertyName("ItemWindowMainTabLocationFilters")]
     public List<MainTabLocationFilterSettingsObject> ItemDetailsLocationFilters { get; set; } = new();
     public double GatheringGridSplitterPosition { get; set; } = 125;
-    public bool IsGatheringActive { get; set; }
+    // AlbionHub: on for a new installation, the site's "my data" page shows what was gathered
+    public bool IsGatheringActive { get; set; } = true;
     public bool IsDashboardNaviTabActive { get; set; } = true;
     public bool IsItemSearchNaviTabActive { get; set; } = true;
     public double ItemSearchIconColumnWidth { get; set; } = 75;
