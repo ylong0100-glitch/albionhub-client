@@ -50,6 +50,14 @@ jobs:
       - name: Unit tests
         run: dotnet test src\StatisticsAnalysisTool.UnitTests\StatisticsAnalysisTool.UnitTests.csproj -c Release -p:Platform=x64
 
+      # The AlbionHub page in every state and the first-start guide in Chinese, to look at before a release (they are kept with
+      # the smoke test's screens).
+      - name: Pictures of the pages
+        continue-on-error: true
+        env:
+          ALBIONHUB_SHOTS: ${{ runner.temp }}\smoke-screens
+        run: dotnet test src\StatisticsAnalysisTool.UnitTests\StatisticsAnalysisTool.UnitTests.csproj -c Release -p:Platform=x64 --no-build --filter "FullyQualifiedName~AlbionHubPictures"
+
       - name: Publish
         shell: pwsh
         run: |
