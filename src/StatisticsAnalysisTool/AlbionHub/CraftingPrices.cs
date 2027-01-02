@@ -172,16 +172,26 @@ internal static class CraftingPrices
         };
     }
 
-    /// <summary>In the lowest or highest fifth of what it went for in the last 15 days; nothing when the price hardly moved (as on the site).</summary>
+    /// <summary>
+    /// In the lowest or highest fifth of what it went for in the last 15 days, the site's rule (best-price.ts standing), and never
+    /// low above the average nor high below it (a few dear days pull it). When the price hardly moved (less than 8 %), only one that is itself 8 % outside counts as high or low.
+    /// </summary>
     internal static string Standing(decimal price, MarketPrices.Usual usual)
     {
-        if (usual == null || usual.Low <= 0m || usual.High - usual.Low < usual.Average * 0.08m)
+        if (usual == null || usual.Low <= 0m || usual.High <= 0m)
         {
             return string.Empty;
         }
 
+        if (usual.High < usual.Low * 1.08m)
+        {
+            return price > usual.High * 1.08m ? AlbionHubText.Get("AH_PRICE_HIGH") : price * 1.08m < usual.Low ? AlbionHubText.Get("AH_PRICE_LOW") : string.Empty;
+        }
+
         var fifth = (usual.High - usual.Low) / 5m;
-        return price <= usual.Low + fifth ? AlbionHubText.Get("AH_PRICE_LOW") : price >= usual.High - fifth ? AlbionHubText.Get("AH_PRICE_HIGH") : string.Empty;
+        return price <= usual.Low + fifth && (usual.Average <= 0m || price <= usual.Average) ? AlbionHubText.Get("AH_PRICE_LOW")
+            : price >= usual.High - fifth && price >= usual.Average ? AlbionHubText.Get("AH_PRICE_HIGH")
+            : string.Empty;
     }
 
     /// <summary>「12 分钟前」.</summary>

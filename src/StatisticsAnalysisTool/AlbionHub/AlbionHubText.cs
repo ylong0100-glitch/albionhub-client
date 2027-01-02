@@ -154,6 +154,9 @@ public static class AlbionHubText
     /// <summary>The Chinese text built in here (tests).</summary>
     internal static string Zh(string key) => Builtin.TryGetValue(key, out var pair) ? pair.Zh : key;
 
+    /// <summary>Two words of a title: Chinese ones without a blank between them.</summary>
+    public static string Joined(string first, string second) => IsChinese() ? first + second : first + " " + second;
+
     private static bool IsChinese()
     {
         var culture = Common.UserSettings.SettingsController.CurrentSettings?.CurrentCultureIetfLanguageTag;

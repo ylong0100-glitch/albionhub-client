@@ -168,6 +168,18 @@ public class CraftingPriceTests
     public void ThePlaceAmongTheLast15Days(int price, string? key) =>
         CraftingPrices.Standing(price, new MarketPrices.Usual(1100m, 1000m, 1200m, 50m)).Should().Be(key == null ? string.Empty : AlbionHubText.Get(key));
 
+    [TestCase(1020, null)]
+    [TestCase(1400, "AH_PRICE_HIGH")]
+    [TestCase(800, "AH_PRICE_LOW")]
+    public void WhenThePriceHardlyMoved_OnlyOneFarOutsideIsHighOrLow(int price, string? key) =>
+        CraftingPrices.Standing(price, new MarketPrices.Usual(1020m, 1000m, 1040m, 50m)).Should().Be(key == null ? string.Empty : AlbionHubText.Get(key));
+
+    // one dear day pulls the top up: 1,030 is among the lowest fifth then, and still above what it usually goes for
+    [TestCase(1030, null)]
+    [TestCase(1010, "AH_PRICE_LOW")]
+    public void NothingAboveTheAverageIsCalledLow(int price, string? key) =>
+        CraftingPrices.Standing(price, new MarketPrices.Usual(1020m, 1000m, 1300m, 50m)).Should().Be(key == null ? string.Empty : AlbionHubText.Get(key));
+
     [Test]
     public void ABoxKeepsWhatWasTyped_AndFollowsWhatWasPicked()
     {

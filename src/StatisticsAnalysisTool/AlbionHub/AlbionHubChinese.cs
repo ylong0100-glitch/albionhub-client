@@ -50,6 +50,7 @@ internal static class AlbionHubChinese
     {
         // the crafting page: upstream's words for amounts read like money, 「Results」 like a journal
         ["RESULTS"] = "计算结果",
+        ["NONE"] = "无",
         ["GROSS"] = "需要数量",
         ["EXPECTED_RETURN"] = "返还数量",
         ["NET"] = "实际消耗",

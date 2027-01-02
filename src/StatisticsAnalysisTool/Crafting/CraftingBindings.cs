@@ -613,7 +613,7 @@ public class CraftingBindings : BaseViewModel
     public static string TranslationHideoutBonus => LocalizationController.Translation("HIDEOUT_BONUS");
     public static string TranslationIcon => LocalizationController.Translation("ICON");
     public static string TranslationItem => LocalizationController.Translation("ITEM");
-    public static string TranslationItemCrafting => TranslationItem + " " + TranslationCrafting;
+    public static string TranslationItemCrafting => AlbionHubText.Joined(TranslationItem, TranslationCrafting);
     public static string TranslationJournalCosts => LocalizationController.Translation("JOURNAL_COSTS");
     public static string TranslationJournalRevenue => LocalizationController.Translation("JOURNAL_REVENUE");
     public static string TranslationJournals => LocalizationController.Translation("JOURNALS");
