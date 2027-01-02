@@ -167,6 +167,53 @@
                 </DataTrigger>
             </Style.Triggers>
         </Style>
+        <DataTemplate x:Key="CraftingPriceOptionTemplate" DataType="{x:Type crafting:CraftingSellPriceOption}">
+            <Grid Width="372" Margin="2" ToolTip="{Binding UpdateDateTimeText}">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="92" />
+                    <ColumnDefinition Width="82" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding LocationName}" Foreground="{StaticResource SolidColorBrush.Text.1}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" Text="{Binding PriceText}" Foreground="{StaticResource SolidColorBrush.Text.1}" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" Text="{Binding ListText}" Style="{StaticResource CraftingSellPriceOptionText}" FontSize="11" Margin="0" VerticalAlignment="Center" />
+            </Grid>
+        </DataTemplate>
+        <Style x:Key="CraftingPriceNote" TargetType="{x:Type TextBlock}">
+            <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.Text.4}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Note}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding NoteStatus}" Value="{x:Static enum:ValueTimeStatus.Normal}">
+                    <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.TimeValue.PastTime.1}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding NoteStatus}" Value="{x:Static enum:ValueTimeStatus.ToOldFirst}">
+                    <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.TimeValue.PastTime.3}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding NoteStatus}" Value="{x:Static enum:ValueTimeStatus.ToOldSecond}">
+                    <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.TimeValue.PastTime.5}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding NoteStatus}" Value="{x:Static enum:ValueTimeStatus.ToOldThird}">
+                    <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.TimeValue.PastTime.7}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="CraftingInfoText" TargetType="{x:Type TextBlock}">
+            <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.Text.4}" />
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="MaxWidth" Value="330" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+            <Style.Triggers>
+                <Trigger Property="Text" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="SavedCraftingListViewItem" TargetType="{x:Type ListViewItem}" BasedOn="{StaticResource {x:Type ListViewItem}}">
             <Setter Property="MinHeight" Value="50" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -382,6 +429,7 @@
                         <TextBlock Text="{Binding CraftingBindings.TranslationStationFee, FallbackValue=STATION_FEE}" Style="{StaticResource CraftingEditorLabel}" />
                         <TextBox Text="{Binding CraftingBindings.StationFee, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Width="90" Height="24" VerticalAlignment="Top" common:TextBoxHelper.OnlyNumeric="Double" />
                     </DockPanel>
+                    <TextBlock Text="{Binding CraftingBindings.StationNote}" Style="{StaticResource CraftingInfoText}" Margin="0,-2,0,5" />
                     <DockPanel LastChildFill="False" Margin="0,0,0,5">
                         <TextBlock Text="{Binding CraftingBindings.TranslationSalesTaxPercent, FallbackValue=SALES_TAX_PERCENT}" Style="{StaticResource CraftingEditorLabel}" />
                         <TextBox Text="{Binding CraftingBindings.SalesTaxPercentText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
@@ -420,28 +468,27 @@
                                         Background="{StaticResource SolidColorBrush.Background.2}"
                                         BorderBrush="{StaticResource SolidColorBrush.Accent.Blue.4}"
                                         BorderThickness="1"
-                                        Width="230"
+                                        Width="400"
                                         MaxHeight="360">
                                     <ListBox x:Name="SellPriceOptionsListBox"
                                              SelectionMode="Single"
                                              SelectionChanged="ListBoxSellPrice_OnSelectionChanged"
-                                             ItemsSource="{Binding CraftingBindings.SellPriceOptions}"
-                                             Width="230"
+                                             ItemsSource="{Binding CraftingBindings.OutputPrice.Options}"
+                                             Width="400"
                                              MinHeight="38"
                                              MaxHeight="360"
                                              BorderThickness="0"
                                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                                         <ListBox.ItemTemplate>
-                                            <DataTemplate>
-                                                <TextBlock Text="{Binding DisplayText}" ToolTip="{Binding UpdateDateTimeText}" Style="{StaticResource CraftingSellPriceOptionText}" />
-                                            </DataTemplate>
+                                            <StaticResource ResourceKey="CraftingPriceOptionTemplate" />
                                         </ListBox.ItemTemplate>
                                     </ListBox>
                                 </Border>
                             </Popup>
                         </Grid>
                     </DockPanel>
+                    <TextBlock DataContext="{Binding CraftingBindings.OutputPrice}" Text="{Binding Note}" Style="{StaticResource CraftingPriceNote}" MaxWidth="330" HorizontalAlignment="Left" Margin="0,-6,0,10" />
 
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
                         <Button Content="{Binding CraftingBindings.TranslationNew, FallbackValue=NEW}" Width="80" Height="24" Command="{Binding CraftingBindings.NewCommand}" />
@@ -451,7 +498,23 @@
                         <Button Content="{Binding CraftingBindings.TranslationPrices, FallbackValue=PRICES}" Width="80" Height="24" Margin="5,0,0,0" Command="{Binding CraftingBindings.LoadPricesCommand}" />
                     </StackPanel>
 
-                    <TextBlock Text="{Binding CraftingBindings.StatusText}" Foreground="{StaticResource SolidColorBrush.Text.3}" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding CraftingBindings.StatusText}" Foreground="{StaticResource SolidColorBrush.Text.3}" TextWrapping="Wrap" MaxWidth="330" HorizontalAlignment="Left" Margin="0,0,0,4" />
+                    <TextBlock Style="{StaticResource CraftingInfoText}">
+                        <Run Text="{x:Static crafting:CraftingBindings.TranslationMarketRead}" /><Run Text="{Binding CraftingBindings.MarketStatus.LastRead, Mode=OneWay}" Foreground="{StaticResource SolidColorBrush.Text.2}" />
+                    </TextBlock>
+                    <TextBlock Text="{x:Static crafting:CraftingBindings.TranslationMarketEncrypted}" TextWrapping="Wrap" MaxWidth="330" HorizontalAlignment="Left" FontSize="11" Margin="0,4,0,0">
+                        <TextBlock.Style>
+                            <Style TargetType="{x:Type TextBlock}">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Setter Property="Foreground" Value="{StaticResource SolidColorBrush.Accent.Yellow.3}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding CraftingBindings.MarketStatus.EncryptedVisible}" Value="True">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
                 </StackPanel>
 
                 <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Vertical" Margin="10,0">
@@ -471,7 +534,7 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-                                <GridViewColumn Header="{x:Static crafting:CraftingBindings.TranslationResource}" Width="250">
+                                <GridViewColumn Header="{x:Static crafting:CraftingBindings.TranslationResource}" Width="200">
                                     <GridViewColumn.HeaderContainerStyle>
                                         <Style TargetType="{x:Type GridViewColumnHeader}" BasedOn="{StaticResource {x:Type GridViewColumnHeader}}">
                                             <Setter Property="ToolTip" Value="{x:Static crafting:CraftingBindings.TranslationResourceNameColumnTooltip}" />
@@ -488,7 +551,7 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-                                <GridViewColumn Header="{x:Static crafting:CraftingBindings.TranslationType}" Width="125" DisplayMemberBinding="{Binding ResourceKindText}">
+                                <GridViewColumn Header="{x:Static crafting:CraftingBindings.TranslationType}" Width="80" DisplayMemberBinding="{Binding ResourceKindText}">
                                     <GridViewColumn.HeaderContainerStyle>
                                         <Style TargetType="{x:Type GridViewColumnHeader}" BasedOn="{StaticResource {x:Type GridViewColumnHeader}}">
                                             <Setter Property="ToolTip" Value="{x:Static crafting:CraftingBindings.TranslationResourceTypeColumnTooltip}" />
@@ -507,7 +570,7 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-                                <GridViewColumn Header="{x:Static crafting:CraftingBindings.TranslationExpectedReturn}" Width="115">
+                                <GridViewColumn Header="{x:Static crafting:CraftingBindings.TranslationExpectedReturn}" Width="85">
                                     <GridViewColumn.HeaderContainerStyle>
                                         <Style TargetType="{x:Type GridViewColumnHeader}" BasedOn="{StaticResource {x:Type GridViewColumnHeader}}">
                                             <Setter Property="ToolTip" Value="{x:Static crafting:CraftingBindings.TranslationResourceExpectedReturnColumnTooltip}" />
@@ -531,7 +594,7 @@
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
-                                <GridViewColumn Header="{x:Static crafting:CraftingBindings.TranslationPrice}" Width="110">
+                                <GridViewColumn Header="{x:Static crafting:CraftingBindings.TranslationPrice}" Width="230">
                                     <GridViewColumn.HeaderContainerStyle>
                                         <Style TargetType="{x:Type GridViewColumnHeader}" BasedOn="{StaticResource {x:Type GridViewColumnHeader}}">
                                             <Setter Property="ToolTip" Value="{x:Static crafting:CraftingBindings.TranslationResourcePriceColumnTooltip}" />
@@ -539,10 +602,11 @@
                                     </GridViewColumn.HeaderContainerStyle>
                                     <GridViewColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Grid>
+                                            <StackPanel>
                                                 <TextBox x:Name="ResourceUnitPriceTextBox"
                                                          Text="{Binding UnitPrice, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                                                         Width="78"
+                                                         Width="90"
+                                                         HorizontalAlignment="Left"
                                                          Height="22"
                                                          common:TextBoxHelper.OnlyNumeric="Double"
                                                          GotKeyboardFocus="ResourcePrice_OnGotKeyboardFocus"
@@ -559,27 +623,26 @@
                                                             Background="{StaticResource SolidColorBrush.Background.2}"
                                                             BorderBrush="{StaticResource SolidColorBrush.Accent.Blue.4}"
                                                             BorderThickness="1"
-                                                            Width="230"
+                                                            Width="400"
                                                             MaxHeight="360">
                                                         <ListBox SelectionMode="Single"
                                                                  SelectionChanged="ListBoxResourcePrice_OnSelectionChanged"
-                                                                 ItemsSource="{Binding PriceOptions}"
+                                                                 ItemsSource="{Binding Price.Options}"
                                                                  Tag="{Binding}"
-                                                                 Width="230"
+                                                                 Width="400"
                                                                  MinHeight="38"
                                                                  MaxHeight="360"
                                                                  BorderThickness="0"
                                                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                                  ScrollViewer.VerticalScrollBarVisibility="Auto">
                                                             <ListBox.ItemTemplate>
-                                                                <DataTemplate>
-                                                                    <TextBlock Text="{Binding DisplayText}" ToolTip="{Binding UpdateDateTimeText}" Style="{StaticResource CraftingSellPriceOptionText}" />
-                                                                </DataTemplate>
+                                                                <StaticResource ResourceKey="CraftingPriceOptionTemplate" />
                                                             </ListBox.ItemTemplate>
                                                         </ListBox>
                                                     </Border>
                                                 </Popup>
-                                            </Grid>
+                                                <TextBlock DataContext="{Binding Price}" Text="{Binding Note}" Style="{StaticResource CraftingPriceNote}" MaxWidth="212" HorizontalAlignment="Left" />
+                                            </StackPanel>
                                         </DataTemplate>
                                     </GridViewColumn.CellTemplate>
                                 </GridViewColumn>
@@ -673,21 +736,19 @@
                                                 Background="{StaticResource SolidColorBrush.Background.2}"
                                                 BorderBrush="{StaticResource SolidColorBrush.Accent.Blue.4}"
                                                 BorderThickness="1"
-                                                Width="230"
+                                                Width="400"
                                                 MaxHeight="360">
                                             <ListBox SelectionMode="Single"
                                                      SelectionChanged="ListBoxJournalEmptyPrice_OnSelectionChanged"
-                                                     ItemsSource="{Binding CraftingBindings.Journal.EmptyJournalPriceOptions}"
-                                                     Width="230"
+                                                     ItemsSource="{Binding CraftingBindings.Journal.EmptyPrice.Options}"
+                                                     Width="400"
                                                      MinHeight="38"
                                                      MaxHeight="360"
                                                      BorderThickness="0"
                                                      ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                                                      ScrollViewer.VerticalScrollBarVisibility="Auto">
                                                 <ListBox.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding DisplayText}" ToolTip="{Binding UpdateDateTimeText}" Style="{StaticResource CraftingSellPriceOptionText}" />
-                                                    </DataTemplate>
+                                                    <StaticResource ResourceKey="CraftingPriceOptionTemplate" />
                                                 </ListBox.ItemTemplate>
                                             </ListBox>
                                         </Border>
@@ -699,6 +760,7 @@
                                     <TextBlock Text="{Binding CraftingBindings.Journal.TotalEmptyJournalCosts, Mode=OneWay, StringFormat={}{0:N0}, FallbackValue=0}" 
                                                Foreground="{StaticResource SolidColorBrush.Accent.Red.2}" />
                                 </StackPanel>
+                            <TextBlock DataContext="{Binding CraftingBindings.Journal.EmptyPrice}" Text="{Binding Note}" Style="{StaticResource CraftingPriceNote}" MaxWidth="320" HorizontalAlignment="Left" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
                                 <TextBlock Text="{Binding CraftingBindings.TranslationFullPrice, FallbackValue=FULL_PRICE}" Foreground="{StaticResource SolidColorBrush.Text.2}" 
@@ -715,15 +777,13 @@
                                         <Border DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType={x:Type Popup}}}"
                                                 Background="{StaticResource SolidColorBrush.Background.2}"
                                                 BorderBrush="{StaticResource SolidColorBrush.Accent.Blue.4}"
-                                                BorderThickness="1" Width="230" MaxHeight="360">
+                                                BorderThickness="1" Width="400" MaxHeight="360">
                                             <ListBox SelectionMode="Single"
                                                      SelectionChanged="ListBoxJournalFullPrice_OnSelectionChanged"
-                                                     ItemsSource="{Binding CraftingBindings.Journal.FullJournalPriceOptions}" Width="230" MinHeight="38" 
+                                                     ItemsSource="{Binding CraftingBindings.Journal.FullPrice.Options}" Width="400" MinHeight="38" 
                                                      MaxHeight="360" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
                                                 <ListBox.ItemTemplate>
-                                                    <DataTemplate>
-                                                        <TextBlock Text="{Binding DisplayText}" ToolTip="{Binding UpdateDateTimeText}" Style="{StaticResource CraftingSellPriceOptionText}" />
-                                                    </DataTemplate>
+                                                    <StaticResource ResourceKey="CraftingPriceOptionTemplate" />
                                                 </ListBox.ItemTemplate>
                                             </ListBox>
                                         </Border>
@@ -736,6 +796,7 @@
                                     <TextBlock Text="{Binding CraftingBindings.Journal.TotalFullJournalRevenue, Mode=OneWay, StringFormat={}{0:N0}, FallbackValue=0}" 
                                                Foreground="{StaticResource SolidColorBrush.Accent.Green.2}" />
                                 </StackPanel>
+                            <TextBlock DataContext="{Binding CraftingBindings.Journal.FullPrice}" Text="{Binding Note}" Style="{StaticResource CraftingPriceNote}" MaxWidth="320" HorizontalAlignment="Left" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>
@@ -749,8 +810,10 @@
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
+                    <TextBlock Grid.Row="2" Text="{Binding CraftingBindings.MaterialsAtHandText}" Style="{StaticResource CraftingInfoText}" FontSize="13" MaxWidth="900" Margin="0,8,0,0" Foreground="{StaticResource SolidColorBrush.Text.2}" />
                     <TextBlock Text="{Binding CraftingBindings.TranslationResults, FallbackValue=RESULTS}" Foreground="{StaticResource SolidColorBrush.Accent.Blue.2}" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,8" />
 
                     <WrapPanel Grid.Row="1">

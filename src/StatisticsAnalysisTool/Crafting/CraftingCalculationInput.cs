@@ -67,6 +67,13 @@ public class CraftingCalculationInput
     }
     = 2.5m;
 
+    /// <summary>The setup fee of the full journals, when the item itself is sold without one (to a buy order). null: the same.</summary>
+    public decimal? JournalSetupFeePercent
+    {
+        get;
+        set;
+    }
+
     public decimal OtherCosts
     {
         get;

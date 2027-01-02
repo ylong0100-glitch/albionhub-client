@@ -37,6 +37,9 @@ public sealed class AlbionHubSettings
     /// <summary>我的数据: fame, silver, dungeons, gathering and fights, only for the account (PlayStats).</summary>
     public bool UploadStats { get; set; } = true;
 
+    /// <summary>Crafting page: what a grown animal is counted with. "": the market price, "plain" / "nurtured": raised by oneself.</summary>
+    public string AnimalCost { get; set; } = string.Empty;
+
     /// <summary>尊享特权: sales tax 4% instead of 8% in the 投资账本.</summary>
     public bool Premium { get; set; } = true;
 
@@ -44,7 +47,7 @@ public sealed class AlbionHubSettings
     public string LinkedName { get; set; } = string.Empty;
 
     /// <summary>ALBIONHUB_CLIENT_HOME moves settings and token elsewhere (tests, a portable copy).</summary>
-    private static string Dir => Environment.GetEnvironmentVariable("ALBIONHUB_CLIENT_HOME") is { Length: > 0 } home
+    internal static string Dir => Environment.GetEnvironmentVariable("ALBIONHUB_CLIENT_HOME") is { Length: > 0 } home
         ? home
         : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "AlbionHubClient");
     private static string FilePath => Path.Combine(Dir, "albionhub.json");

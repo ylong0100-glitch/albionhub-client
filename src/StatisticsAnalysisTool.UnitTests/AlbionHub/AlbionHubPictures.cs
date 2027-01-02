@@ -1,11 +1,18 @@
 using FluentAssertions;
 using NUnit.Framework;
 using StatisticsAnalysisTool.AlbionHub;
+using StatisticsAnalysisTool.Common;
 using StatisticsAnalysisTool.Common.UserSettings;
+using StatisticsAnalysisTool.Crafting;
+using StatisticsAnalysisTool.Enumerations;
 using StatisticsAnalysisTool.Localization;
+using StatisticsAnalysisTool.Models;
+using StatisticsAnalysisTool.Models.ItemsJsonModel;
+using StatisticsAnalysisTool.UserControls;
 using StatisticsAnalysisTool.ViewModels;
 using StatisticsAnalysisTool.Views;
 using System.IO;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
@@ -89,6 +96,72 @@ public class AlbionHubPictures
             typeof(FirstStartGuideViewModel).GetProperty(nameof(FirstStartGuideViewModel.CurrentStepIndex))!.SetValue(window.DataContext, step);
             Save(guide, 820, 560, Path.Combine(folder!, $"guide-{step + 1}.png"));
         }
+
+        DrawCrafting(folder!);
+    }
+
+    public sealed class CraftingPage(CraftingBindings bindings)
+    {
+        public CraftingBindings CraftingBindings { get; } = bindings;
+    }
+
+    /// <summary>The crafting page with a mount of three materials and the site's prices: an own look, a grown animal, a price typed by hand.</summary>
+    private static void DrawCrafting(string folder)
+    {
+        SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());
+        static Item Thing(string id, string zh, ItemJsonObject info) => new() { UniqueName = id, LocalizedNames = new LocalizedNames { ZhCn = zh }, FullItemInformation = info };
+        static CraftResource Of(string id, int count, string? returned = null) => new() { UniqueName = id, Count = count, MaxReturnAmount = returned! };
+        ItemController.Items =
+        [
+            Thing("T5_MOUNT_ARMORED_HORSE", "专家级铠马", new Mount { ShopCategory = "mounts", CraftingRequirements = [new CraftingRequirements { CraftResource = [Of("T5_FARM_HORSE_GROWN", 1, "0"), Of("T5_CLOTH", 10), Of("T5_METALBAR", 20)] }] }),
+            Thing("T5_FARM_HORSE_GROWN", "专家级成年马", new FarmableItem { ItemValue = "0" }),
+            Thing("T5_CLOTH", "精布", new SimpleItem { ItemValue = "32" }),
+            Thing("T5_METALBAR", "钛钢条", new SimpleItem { ItemValue = "32" })
+        ];
+
+        long Ago(double minutes) => DateTimeOffset.UtcNow.AddMinutes(-minutes).ToUnixTimeMilliseconds();
+        MarketPrices.Site = (_, _) => Task.FromResult<JsonNode>(JsonNode.Parse($$"""
+            {"server":"asia","items":{
+              "T5_MOUNT_ARMORED_HORSE":{"p":[["Fort Sterling",1,109981,{{Ago(300)}},0,0],["Lymhurst",1,118000,{{Ago(75)}},0,0],["Black Market",1,0,0,104500,{{Ago(50)}}]],"u":{"Lymhurst":[112000,104000,121000,6]}},
+              "T5_FARM_HORSE_GROWN":{"p":[["Lymhurst",1,42000,{{Ago(130)}},0,0]],"u":{},"r":[92632,32625]},
+              "T5_CLOTH":{"p":[["Lymhurst",1,1092,{{Ago(22)}},0,0],["Thetford",1,1130,{{Ago(400)}},0,0]],"u":{"Lymhurst":[1210,1080,1400,9000]}},
+              "T5_METALBAR":{"p":[["Thetford",1,1091,{{Ago(900)}},0,0]],"u":{}}}}
+            """)!);
+        AlbionHubModule.Looks = new SeenPrices();
+        AlbionHubModule.Settings.AnimalCost = string.Empty;
+        AlbionHubModule.Looks.Add([new JsonObject { ["item"] = "T5_METALBAR", ["q"] = 1, ["city"] = "Lymhurst", ["side"] = "offer", ["price"] = 1160L, ["amount"] = 999L, ["at"] = Ago(3) }], PriceServer.Current);
+
+        void Wait(Func<bool> done)
+        {
+            for (var i = 0; i < 100 && !done(); i++)
+            {
+                Dispatcher.CurrentDispatcher.Invoke(() => { }, DispatcherPriority.Background);
+                Thread.Sleep(50);
+            }
+        }
+
+        var page = new CraftingBindings();
+        page.SelectItemSearchResult(new CraftingItemSearchResult { Name = "专家级铠马", Value = ItemController.Items[0] });
+        page.StationFee = 400m;
+        Wait(() => page.OutputPrice.Note.Length > 0);
+        page.OutputUnitPrice.Should().Be(118000m);
+        page.Resources.Single(r => r.UniqueName == "T5_METALBAR").UnitPrice.Should().Be(1160m, "what the player has just seen goes first");
+        page.Resources.Single(r => r.UniqueName == "T5_FARM_HORSE_GROWN").UnitPrice.Should().Be(42000m);
+        page.Calculation.NutritionConsumed.Should().Be(108m);
+        page.Calculation.StationFee.Should().Be(432m);
+        Save(new CraftingControl { DataContext = new CraftingPage(page) }, 1300, 1000, Path.Combine(folder, "crafting-1.png"));
+
+        var horse = page.Resources.Single(r => r.UniqueName == "T5_FARM_HORSE_GROWN");
+        page.SelectResourcePriceOption(horse, horse.Price.Options.Last());
+        page.Resources.Single(r => r.UniqueName == "T5_CLOTH").UnitPrice = 1100m;
+        page.SelectedMarketLocation = MarketLocation.BlackMarket;
+        page.OutputUnitPrice.Should().Be(104500m);
+        page.Calculation.SetupFee.Should().Be(0m);
+        horse.UnitPrice.Should().Be(32625m);
+        Save(new CraftingControl { DataContext = new CraftingPage(page) }, 1300, 1000, Path.Combine(folder, "crafting-2.png"));
+        var list = new ListBox { ItemsSource = horse.Price.Options, Width = 400, ItemTemplate = (DataTemplate) new CraftingControl().Resources["CraftingPriceOptionTemplate"] };
+        Save(list, 420, 0, Path.Combine(folder, "crafting-list.png"), 2);
+        AlbionHubModule.Settings.AnimalCost = string.Empty;
     }
 
     /// <summary>The app's styles without the app: an App object starts the whole program as soon as the thread takes messages.</summary>

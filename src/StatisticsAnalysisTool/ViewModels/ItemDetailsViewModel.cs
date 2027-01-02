@@ -691,22 +691,16 @@ public class ItemDetailsViewModel : BaseViewModel, IDisposable
 
         try
         {
-            var trackingController = ServiceLocator.Resolve<TrackingController>();
-            var localList = await trackingController.MarketController.GetResponsesForItem(Item?.UniqueName);
+            // AlbionHub: the player's own looks at the market are in it already, with the time they were seen (SeenPrices). The
+            // list upstream keeps beside it took the newest order for the cheapest one and dated it by the day it was placed.
+            var prices = await ApiController.GetCityItemPricesFromJsonAsync(Item?.UniqueName);
 
             if (_isDisposed)
             {
                 return;
             }
 
-            var apiList = await ApiController.GetCityItemPricesFromJsonAsync(Item?.UniqueName);
-
-            if (_isDisposed)
-            {
-                return;
-            }
-
-            CurrentItemPrices = MergeMarketResponses(localList, apiList);
+            CurrentItemPrices = (prices ?? []).Where(x => !string.IsNullOrEmpty(x.City)).ToList();
 
             LastUpdatedText = $"{LocalizationController.Translation("LAST_UPDATE")}: {DateTime.UtcNow.CurrentDateTimeFormat()}";
             ErrorBarReset();
@@ -716,46 +710,6 @@ public class ItemDetailsViewModel : BaseViewModel, IDisposable
             SetErrorValues(Error.ToManyRequests);
             Log.Warning(ex, "{message}", MethodBase.GetCurrentMethod()?.DeclaringType);
         }
-    }
-
-    private static List<MarketResponse> MergeMarketResponses(IEnumerable<MarketResponse> localList, IEnumerable<MarketResponse> apiList)
-    {
-        var result = new Dictionary<(string ItemTypeId, string City, int QualityLevel), MarketResponse>();
-
-        void AddOrUpdate(MarketResponse response)
-        {
-            var key = (response.ItemTypeId, response.City, response.QualityLevel);
-
-            if (!result.TryGetValue(key, out var existing))
-            {
-                result[key] = response;
-                return;
-            }
-
-            var existingDate = MaxDate(existing.SellPriceMaxDate, existing.BuyPriceMaxDate);
-            var responseDate = MaxDate(response.SellPriceMaxDate, response.BuyPriceMaxDate);
-
-            if (responseDate > existingDate)
-            {
-                result[key] = response;
-            }
-        }
-
-        foreach (var response in localList)
-        {
-            AddOrUpdate(response);
-        }
-        foreach (var response in apiList)
-        {
-            AddOrUpdate(response);
-        }
-
-        return result.Values.ToList();
-    }
-
-    private static DateTime MaxDate(DateTime a, DateTime b)
-    {
-        return a > b ? a : b;
     }
 
     private static void FindBestPrice(IReadOnlyCollection<ItemPricesObject> list)

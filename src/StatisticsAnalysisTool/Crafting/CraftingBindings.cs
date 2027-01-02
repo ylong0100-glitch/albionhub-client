@@ -1,4 +1,5 @@
 using Serilog;
+using StatisticsAnalysisTool.AlbionHub;
 using StatisticsAnalysisTool.Common;
 using StatisticsAnalysisTool.Common.UserSettings;
 using StatisticsAnalysisTool.Diagnostics;
@@ -18,6 +19,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace StatisticsAnalysisTool.Crafting;
 
@@ -33,23 +35,8 @@ public class CraftingBindings : BaseViewModel
         "furniture"
     };
 
-    private static readonly MarketLocation[] SellPriceMarketLocations =
-    [
-        MarketLocation.BlackMarket,
-        MarketLocation.MartlockMarket,
-        MarketLocation.ThetfordMarket,
-        MarketLocation.FortSterlingMarket,
-        MarketLocation.LymhurstMarket,
-        MarketLocation.BridgewatchMarket,
-        MarketLocation.CaerleonMarket,
-        MarketLocation.BrecilienMarket,
-        MarketLocation.SwampCross,
-        MarketLocation.ForestCross,
-        MarketLocation.SteppeCross,
-        MarketLocation.HighlandCross,
-        MarketLocation.MountainCross,
-        MarketLocation.SmugglersDen
-    ];
+    /// <summary>AlbionHub: while the page is open, prices older than this are asked for again.</summary>
+    private static readonly TimeSpan PricesLast = TimeSpan.FromMinutes(5);
 
     private readonly CraftingCalculator _calculator = new();
     private readonly CraftingRecipeResolver _recipeResolver = new();
@@ -57,7 +44,6 @@ public class CraftingBindings : BaseViewModel
     private readonly SavedCraftingController _controller = new();
     private string _itemSearchText;
     private string _craftingLocationSearchText;
-    private string _sellPriceOptionsItemUniqueName = string.Empty;
     private CategoryDropdownItem _selectedItemShopCategory;
     private CategoryDropdownItem _selectedItemShopSubCategory1;
     private CategoryDropdownItem _selectedItemShopSubCategory2;
@@ -68,6 +54,11 @@ public class CraftingBindings : BaseViewModel
     private string _salesTaxPercentText = FormatPercentInput(4m);
     private string _setupFeePercentText = FormatPercentInput(2.5m);
     private int _priceOptionRequestVersion;
+    private int _priceRequestVersion;
+    private DateTime _pricesAskedAt;
+    private Dictionary<string, MarketPrices.Answer> _prices = new(StringComparer.Ordinal);
+    private DispatcherTimer _priceTimer;
+    private bool _savedSellsToOrder;
     private BlackMarketBindings _blackMarket;
     private LossExplorerBindings _lossExplorer;
 
@@ -84,6 +75,7 @@ public class CraftingBindings : BaseViewModel
         SelectedDailyBonus = DailyBonusOptions.First();
         SelectedHideoutBonus = HideoutBonusOptions.First();
         RefreshCraftingLocations(null);
+        AlbionHubModule.Looks.Changed += OnPricesSeen;
     }
 
     public ObservableCollection<Item> CraftableItems { get; }
@@ -100,7 +92,11 @@ public class CraftingBindings : BaseViewModel
 
     public ObservableCollection<CraftingLocationOption> ListBoxCraftingLocationItems { get; } = [];
 
-    public ObservableCollection<CraftingSellPriceOption> SellPriceOptions { get; } = [];
+    /// <summary>AlbionHub: where the sell price comes from, and the other prices known.</summary>
+    public CraftingPriceSource OutputPrice { get; } = new(CraftingPricePreference.HigherIsBetter);
+
+    /// <summary>AlbionHub: the last market list read in the game (the line under the buttons).</summary>
+    public AlbionHubStatus MarketStatus => AlbionHubModule.Status;
 
     public ObservableCollection<CategoryDropdownItem> ItemShopCategories { get; } = [];
 
@@ -141,7 +137,12 @@ public class CraftingBindings : BaseViewModel
 
     public CraftingHideoutBonusOption[] HideoutBonusOptions { get; } = HideoutData.GetHideoutBonusOptions();
 
-    public KeyValuePair<MarketLocation, string>[] MarketLocations { get; } = [.. Locations.OnceMarketLocations];
+    /// <summary>AlbionHub: first the best price of all markets, then the markets as players call them.</summary>
+    public KeyValuePair<MarketLocation, string>[] MarketLocations { get; } =
+    [
+        new(MarketLocation.Unknown, AlbionHubText.Get("AH_MARKET_BEST")),
+        .. Locations.OnceMarketLocations.Select(x => new KeyValuePair<MarketLocation, string>(x.Key, AlbionHubText.MarketName(Locations.GetParameterName(x.Key) ?? x.Value)))
+    ];
 
     public Dictionary<ItemTier, string> ItemTiers => FrequentlyValues.ItemTiers;
 
@@ -159,7 +160,7 @@ public class CraftingBindings : BaseViewModel
 
             field = value;
             OnPropertyChanged();
-            ClearSellPriceOptions();
+            CloseAllPriceOptionPopups();
             ApplySelectedItem(value);
         }
     }
@@ -397,9 +398,10 @@ public class CraftingBindings : BaseViewModel
         {
             field = value;
             OnPropertyChanged();
+            ApplyPrices();
         }
     }
-    = MarketLocation.CaerleonMarket;
+    = MarketLocation.Unknown;
 
     public decimal StationFee
     {
@@ -486,11 +488,42 @@ public class CraftingBindings : BaseViewModel
         get;
         set
         {
-            field = Math.Max(0m, value);
+            var price = Math.Max(0m, value);
+            if (field == price)
+            {
+                return;
+            }
+
+            field = price;
+            OutputPrice.Changed();
             Recalculate();
             OnPropertyChanged();
         }
     }
+
+    /// <summary>AlbionHub: what one crafting eats at the station, by which the fee is charged.</summary>
+    public string StationNote
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    }
+    = string.Empty;
+
+    /// <summary>AlbionHub: for materials the player already has: sold as they are against crafted and sold.</summary>
+    public string MaterialsAtHandText
+    {
+        get;
+        private set
+        {
+            field = value;
+            OnPropertyChanged();
+        }
+    }
+    = string.Empty;
 
     public string Notes
     {
@@ -619,7 +652,7 @@ public class CraftingBindings : BaseViewModel
     public static string TranslationStation => LocalizationController.Translation("STATION");
     public static string TranslationStationFee => LocalizationController.Translation("STATION_FEE");
     public static string TranslationStationFeeTooltip => LocalizationController.Translation("CRAFTING_STATION_FEE_TOOLTIP");
-    public static string TranslationTier => "Tier";
+    public static string TranslationTier => LocalizationController.Translation("TIER");
     public static string TranslationTotalCosts => LocalizationController.Translation("TOTAL_COSTS");
     public static string TranslationType => LocalizationController.Translation("TYPE");
     public static string TranslationWeightAfter => LocalizationController.Translation("WEIGHT_AFTER");
@@ -640,6 +673,9 @@ public class CraftingBindings : BaseViewModel
     public static string TranslationSalesNetTooltip => LocalizationController.Translation("CRAFTING_RESULT_SALES_NET_TOOLTIP");
     public static string TranslationSalesTaxTooltip => LocalizationController.Translation("CRAFTING_RESULT_SALES_TAX_TOOLTIP");
     public static string TranslationSetupFeeTooltip => LocalizationController.Translation("CRAFTING_RESULT_SETUP_FEE_TOOLTIP");
+    public static string TranslationMarketRead => AlbionHubText.Get("AH_MARKET_READ");
+    public static string TranslationMarketEncrypted => AlbionHubText.Get("AH_ENCRYPTED");
+
     public static string TranslationStationTooltip => LocalizationController.Translation("CRAFTING_RESULT_STATION_TOOLTIP");
     public static string TranslationTotalCostsTooltip => LocalizationController.Translation("CRAFTING_RESULT_TOTAL_COSTS_TOOLTIP");
     public static string TranslationWeightAfterTooltip => LocalizationController.Translation("CRAFTING_RESULT_WEIGHT_AFTER_TOOLTIP");
@@ -699,45 +735,14 @@ public class CraftingBindings : BaseViewModel
 
     public async void OpenSellPriceOptions()
     {
-        try
-        {
-            if (SelectedItem == null)
-            {
-                ClearSellPriceOptions();
-                return;
-            }
-
-            if (string.Equals(_sellPriceOptionsItemUniqueName, SelectedItem.UniqueName, StringComparison.Ordinal)
-                && SellPriceOptions.Count > 0)
-            {
-                CloseAllPriceOptionPopups();
-                IsSellPricePopupOpen = true;
-                return;
-            }
-
-            var requestVersion = BeginPriceOptionRequest();
-            if (await LoadSellPriceOptionsAsync(requestVersion))
-            {
-                IsSellPricePopupOpen = SellPriceOptions.Count > 0;
-            }
-        }
-        catch (Exception e)
-        {
-            DebugConsole.WriteError(MethodBase.GetCurrentMethod()?.DeclaringType, e);
-            Log.Error(e, "Sell price options could not be loaded");
-            IsSellPricePopupOpen = false;
-        }
+        await OpenPriceListAsync(OutputPrice, isOpen => IsSellPricePopupOpen = isOpen);
     }
 
     public void SelectSellPriceOption(CraftingSellPriceOption sellPriceOption)
     {
-        if (sellPriceOption == null)
-        {
-            return;
-        }
-
-        OutputUnitPrice = sellPriceOption.Price;
         IsSellPricePopupOpen = false;
+        OutputPrice.Select(sellPriceOption, SelectedMarketLocation, price => OutputUnitPrice = price);
+        Recalculate();
     }
 
     public void CloseSellPriceOptions()
@@ -747,26 +752,9 @@ public class CraftingBindings : BaseViewModel
 
     public async void OpenResourcePriceOptions(CraftingResourceEntry resource)
     {
-        try
+        if (resource != null)
         {
-            if (resource == null || string.IsNullOrWhiteSpace(resource.UniqueName))
-            {
-                return;
-            }
-
-            var requestVersion = BeginPriceOptionRequest();
-            if (!await LoadPriceOptionsAsync(resource.UniqueName, resource.PriceOptions, CraftingPricePreference.LowerIsBetter, requestVersion))
-            {
-                return;
-            }
-
-            resource.IsPricePopupOpen = resource.PriceOptions.Count > 0;
-        }
-        catch (Exception e)
-        {
-            DebugConsole.WriteError(MethodBase.GetCurrentMethod()?.DeclaringType, e);
-            Log.Error(e, "Resource price options could not be loaded");
-            resource.IsPricePopupOpen = false;
+            await OpenPriceListAsync(resource.Price, isOpen => resource.IsPricePopupOpen = isOpen);
         }
     }
 
@@ -777,92 +765,269 @@ public class CraftingBindings : BaseViewModel
             return;
         }
 
-        resource.UnitPrice = priceOption.Price;
         resource.IsPricePopupOpen = false;
+        resource.Price.Select(priceOption, SelectedMarketLocation, price => resource.UnitPrice = price);
+        RememberAnimalCost(resource, priceOption);
+        Recalculate();
     }
 
     public async void OpenJournalEmptyPriceOptions()
     {
-        try
+        if (Journal is { } journal)
         {
-            if (Journal == null || string.IsNullOrWhiteSpace(Journal.EmptyJournalUniqueName))
-            {
-                return;
-            }
-
-            var journal = Journal;
-            var requestVersion = BeginPriceOptionRequest();
-            if (!await LoadPriceOptionsAsync(journal.EmptyJournalUniqueName, journal.EmptyJournalPriceOptions, CraftingPricePreference.LowerIsBetter, requestVersion)
-                || !ReferenceEquals(Journal, journal))
-            {
-                return;
-            }
-
-            Journal.IsEmptyJournalPricePopupOpen = Journal.EmptyJournalPriceOptions.Count > 0;
-        }
-        catch (Exception e)
-        {
-            DebugConsole.WriteError(MethodBase.GetCurrentMethod()?.DeclaringType, e);
-            Log.Error(e, "Empty journal price options could not be loaded");
-
-            if (Journal != null)
-            {
-                Journal.IsEmptyJournalPricePopupOpen = false;
-            }
+            await OpenPriceListAsync(journal.EmptyPrice, isOpen => journal.IsEmptyJournalPricePopupOpen = isOpen);
         }
     }
 
     public async void OpenJournalFullPriceOptions()
     {
-        try
+        if (Journal is { } journal)
         {
-            if (Journal == null || string.IsNullOrWhiteSpace(Journal.FullJournalUniqueName))
-            {
-                return;
-            }
-
-            var journal = Journal;
-            var requestVersion = BeginPriceOptionRequest();
-            if (!await LoadPriceOptionsAsync(journal.FullJournalUniqueName, journal.FullJournalPriceOptions, CraftingPricePreference.HigherIsBetter, requestVersion)
-                || !ReferenceEquals(Journal, journal))
-            {
-                return;
-            }
-
-            Journal.IsFullJournalPricePopupOpen = Journal.FullJournalPriceOptions.Count > 0;
-        }
-        catch (Exception e)
-        {
-            DebugConsole.WriteError(MethodBase.GetCurrentMethod()?.DeclaringType, e);
-            Log.Error(e, "Full journal price options could not be loaded");
-
-            if (Journal != null)
-            {
-                Journal.IsFullJournalPricePopupOpen = false;
-            }
+            await OpenPriceListAsync(journal.FullPrice, isOpen => journal.IsFullJournalPricePopupOpen = isOpen);
         }
     }
 
     public void SelectJournalEmptyPriceOption(CraftingSellPriceOption priceOption)
     {
-        if (Journal == null || priceOption == null)
+        if (Journal is not { } journal)
         {
             return;
         }
 
-        Journal.EmptyJournalPrice = priceOption.Price;
-        Journal.IsEmptyJournalPricePopupOpen = false;
+        journal.IsEmptyJournalPricePopupOpen = false;
+        journal.EmptyPrice.Select(priceOption, SelectedMarketLocation, price => journal.EmptyJournalPrice = price);
+        Recalculate();
     }
 
     public void SelectJournalFullPriceOption(CraftingSellPriceOption priceOption)
     {
-        if (Journal == null || priceOption == null)
+        if (Journal is not { } journal)
         {
             return;
         }
 
-        Journal.FullJournalPrice = priceOption.Price;
-        Journal.IsFullJournalPricePopupOpen = false;
+        journal.IsFullJournalPricePopupOpen = false;
+        journal.FullPrice.Select(priceOption, SelectedMarketLocation, price => journal.FullJournalPrice = price);
+        Recalculate();
+    }
+
+    /// <summary>AlbionHub: the page is on the screen: the ages under the prices go on, and prices are asked for again every few minutes.</summary>
+    public void SetPageVisible(bool isVisible)
+    {
+        if (!isVisible)
+        {
+            _priceTimer?.Stop();
+            return;
+        }
+
+        if (_priceTimer == null)
+        {
+            _priceTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
+            _priceTimer.Tick += (_, _) => KeepPricesFresh();
+        }
+
+        _priceTimer.Start();
+        KeepPricesFresh();
+    }
+
+    private void KeepPricesFresh()
+    {
+        if (SelectedItem == null)
+        {
+            return;
+        }
+
+        if (DateTime.UtcNow - _pricesAskedAt > PricesLast)
+        {
+            _ = RefreshPricesAsync();
+        }
+        else
+        {
+            ApplyPrices();
+        }
+    }
+
+    /// <summary>The player has just seen a price of one of these items in the game (raised on the thread that reads the network).</summary>
+    private void OnPricesSeen(IReadOnlyCollection<string> items)
+    {
+        _ = Application.Current?.Dispatcher.InvokeAsync(() =>
+        {
+            if (SelectedItem != null && GetPricedItems().Any(x => items.Contains(x)))
+            {
+                _ = RefreshPricesAsync();
+            }
+        });
+    }
+
+    private async Task OpenPriceListAsync(CraftingPriceSource source, Action<bool> show)
+    {
+        try
+        {
+            CloseAllPriceOptionPopups();
+            var requestVersion = _priceOptionRequestVersion;
+            if (SelectedItem == null)
+            {
+                return;
+            }
+
+            if (source.Options.Count == 0)
+            {
+                await RefreshPricesAsync();
+            }
+
+            if (requestVersion == _priceOptionRequestVersion)
+            {
+                show(source.Options.Count > 0);
+            }
+        }
+        catch (Exception e)
+        {
+            DebugConsole.WriteError(MethodBase.GetCurrentMethod()?.DeclaringType, e);
+            Log.Error(e, "Price options could not be loaded");
+            show(false);
+        }
+    }
+
+    /// <summary>A grown animal is counted the way the player chose last, also for the next mount.</summary>
+    private static void RememberAnimalCost(CraftingResourceEntry resource, CraftingSellPriceOption option)
+    {
+        if (option.Kind == CraftingPriceKind.Automatic || resource.Price.Options.All(x => x.Kind != CraftingPriceKind.Raised))
+        {
+            return;
+        }
+
+        var cost = option.Kind != CraftingPriceKind.Raised ? string.Empty : option.IsNurtured ? "nurtured" : "plain";
+        if (AlbionHubModule.Settings.AnimalCost == cost)
+        {
+            return;
+        }
+
+        AlbionHubModule.Settings.AnimalCost = cost;
+        AlbionHubModule.Settings.Save();
+    }
+
+    private IEnumerable<string> GetPricedItems()
+    {
+        return new[] { SelectedItem?.UniqueName, Journal?.EmptyJournalUniqueName, Journal?.FullJournalUniqueName }
+            .Concat(Resources.Select(x => x.UniqueName))
+            .Where(x => !string.IsNullOrEmpty(x));
+    }
+
+    /// <summary>
+    /// The prices of the item, its materials and its journals in one go. Those typed by hand stay. false: nobody answered, or
+    /// another item was chosen meanwhile.
+    /// </summary>
+    private async Task<bool> RefreshPricesAsync(bool isAskedFor = false)
+    {
+        var item = SelectedItem;
+        var requestVersion = ++_priceRequestVersion;
+        if (item == null)
+        {
+            return false;
+        }
+
+        _pricesAskedAt = DateTime.UtcNow;
+        var prices = await MarketPrices.OfAsync(GetPricedItems().ToList(), isAskedFor).ConfigureAwait(true);
+        if (requestVersion != _priceRequestVersion || !ReferenceEquals(SelectedItem, item))
+        {
+            return false;
+        }
+
+        _prices = prices;
+        ApplyPrices();
+        return prices.Values.Any(x => !x.Failed);
+    }
+
+    private void ApplyPrices()
+    {
+        if (_isLoading || SelectedItem == null || _prices.Count == 0)
+        {
+            return;
+        }
+
+        TakePrices(OutputPrice, SelectedItem.UniqueName, IsSellPricePopupOpen, price => OutputUnitPrice = price);
+
+        foreach (var resource in Resources)
+        {
+            TakePrices(resource.Price, resource.UniqueName, resource.IsPricePopupOpen, price => resource.UnitPrice = price);
+        }
+
+        if (Journal is { } journal)
+        {
+            TakePrices(journal.EmptyPrice, journal.EmptyJournalUniqueName, journal.IsEmptyJournalPricePopupOpen, price => journal.EmptyJournalPrice = price);
+            TakePrices(journal.FullPrice, journal.FullJournalUniqueName, journal.IsFullJournalPricePopupOpen, price => journal.FullJournalPrice = price);
+        }
+
+        Recalculate();
+    }
+
+    private void TakePrices(CraftingPriceSource source, string uniqueName, bool isListOpen, Action<decimal> write)
+    {
+        if (_prices.TryGetValue(uniqueName ?? string.Empty, out var prices))
+        {
+            source.Take(
+                CraftingPrices.Of(prices, source.Preference, SalesTaxPercent, SetupFeePercent, DateTime.UtcNow),
+                SelectedMarketLocation,
+                AlbionHubModule.Settings.AnimalCost,
+                isListOpen,
+                write);
+        }
+    }
+
+    /// <summary>
+    /// Sold to a buy order the item bears no setup fee. At the Black Market there is no other way: so also when a price was
+    /// typed while the Black Market is the chosen one.
+    /// </summary>
+    private bool SellsToOrder()
+    {
+        return OutputPrice.Way switch
+        {
+            CraftingPriceWay.Saved => _savedSellsToOrder,
+            CraftingPriceWay.Typed or CraftingPriceWay.None => SelectedMarketLocation == MarketLocation.BlackMarket,
+            _ => OutputPrice.Option == null ? SelectedMarketLocation == MarketLocation.BlackMarket : OutputPrice.Option.Location == MarketLocation.BlackMarket
+        };
+    }
+
+    private static bool SellsToOrder(SavedCrafting crafting)
+    {
+        return crafting.SellsToOrder || string.Equals(crafting.CraftingContext, Locations.GetParameterName(MarketLocation.BlackMarket), StringComparison.Ordinal);
+    }
+
+    private string GetStationNote(decimal nutritionPerRun)
+    {
+        return SelectedItem == null ? string.Empty
+            : SelectedItem.Tier is > 0 and <= 2 ? AlbionHubText.Get("AH_STATION_FREE")
+            : nutritionPerRun > 0m ? string.Format(CultureInfo.CurrentCulture, AlbionHubText.Get("AH_STATION_NOTE"), nutritionPerRun.ToString("#,0.##", CultureInfo.CurrentCulture))
+            : string.Empty;
+    }
+
+    /// <summary>Empty as long as a price is missing.</summary>
+    private string GetMaterialsAtHandText(CraftingCalculationResult result)
+    {
+        if (SelectedItem == null || OutputUnitPrice <= 0m || Resources.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var asTheyAre = 0m;
+        foreach (var resource in Resources)
+        {
+            var price = resource.Price.Option?.Kind == CraftingPriceKind.Raised ? resource.Price.MarketPrice : resource.UnitPrice;
+            if (price <= 0m)
+            {
+                return string.Empty;
+            }
+
+            asTheyAre += resource.NetQuantity * price;
+        }
+
+        asTheyAre = CraftingPrices.AfterFees(asTheyAre, SalesTaxPercent, SetupFeePercent);
+        var crafted = result.SalesRevenueNet + result.JournalRevenue - result.StationFee - result.JournalCosts - result.OtherCosts;
+        return string.Format(CultureInfo.CurrentCulture,
+            AlbionHubText.Get(crafted >= asTheyAre ? "AH_HAND_MORE" : "AH_HAND_LESS"),
+            asTheyAre.ToString("N0", CultureInfo.CurrentCulture),
+            crafted.ToString("N0", CultureInfo.CurrentCulture),
+            Math.Abs(crafted - asTheyAre).ToString("N0", CultureInfo.CurrentCulture));
     }
 
     public void CloseAllPriceOptionPopups()
@@ -1108,6 +1273,7 @@ public class CraftingBindings : BaseViewModel
         }
 
         _amountCrafted = _recipeResolver.GetAmountCrafted(item);
+        ResetOutputPrice();
         RefreshCraftingLocations(item, SelectedCraftingLocation?.ClusterId);
         Resources.Clear();
 
@@ -1119,6 +1285,16 @@ public class CraftingBindings : BaseViewModel
         Journal = _recipeResolver.GetJournal(item);
         Notes = string.Empty;
         Recalculate();
+        _ = RefreshPricesAsync();
+    }
+
+    /// <summary>AlbionHub: the sell price belongs to the item chosen before (upstream left it in the box).</summary>
+    private void ResetOutputPrice()
+    {
+        _prices = new Dictionary<string, MarketPrices.Answer>(StringComparer.Ordinal);
+        _priceRequestVersion++;
+        OutputUnitPrice = 0m;
+        OutputPrice.Reset();
     }
 
     private void RefreshCraftingLocations(Item item, string selectedClusterId = null)
@@ -1314,6 +1490,8 @@ public class CraftingBindings : BaseViewModel
         var calculationInput = CreateCalculationInput();
         Calculation = _calculator.Calculate(calculationInput);
         ApplyCalculationToBindings(Calculation);
+        StationNote = GetStationNote(calculationInput.NutritionConsumedPerRun);
+        MaterialsAtHandText = GetMaterialsAtHandText(Calculation);
     }
 
     private CraftingCalculationInput CreateCalculationInput()
@@ -1329,7 +1507,8 @@ public class CraftingBindings : BaseViewModel
             StationFee = StationFee,
             NutritionConsumedPerRun = _stationFeeService.GetNutritionConsumedPerRun(SelectedItem),
             SalesTaxPercent = SalesTaxPercent,
-            SetupFeePercent = SetupFeePercent,
+            SetupFeePercent = SellsToOrder() ? 0m : SetupFeePercent,
+            JournalSetupFeePercent = SetupFeePercent,
             OtherCosts = OtherCosts,
             OutputUnitWeight = ItemController.GetWeight(SelectedItem?.FullItemInformation),
             Resources = Resources
@@ -1424,190 +1603,6 @@ public class CraftingBindings : BaseViewModel
         }
     }
 
-    private async Task<bool> LoadSellPriceOptionsAsync(int requestVersion)
-    {
-        var selectedItem = SelectedItem;
-        if (selectedItem == null)
-        {
-            return false;
-        }
-
-        var itemUniqueName = selectedItem.UniqueName;
-        if (!await LoadPriceOptionsAsync(itemUniqueName, SellPriceOptions, CraftingPricePreference.HigherIsBetter, requestVersion)
-            || !string.Equals(SelectedItem?.UniqueName, itemUniqueName, StringComparison.Ordinal))
-        {
-            return false;
-        }
-
-        _sellPriceOptionsItemUniqueName = itemUniqueName;
-        return true;
-    }
-
-    private async Task<bool> LoadPriceOptionsAsync(
-        string itemUniqueName,
-        ObservableCollection<CraftingSellPriceOption> target,
-        CraftingPricePreference pricePreference,
-        int requestVersion)
-    {
-        if (target == null)
-        {
-            return false;
-        }
-
-        var prices = await ApiController.GetCityItemPricesFromJsonAsync(itemUniqueName).ConfigureAwait(true) ?? [];
-        var priceOptions = new List<CraftingSellPriceOption>();
-
-        foreach (var location in SellPriceMarketLocations)
-        {
-            var priceOptionValue = GetSellPriceOptionValue(prices, location);
-            priceOptions.Add(new CraftingSellPriceOption
-            {
-                Location = location,
-                LocationName = Locations.GetDisplayName(location),
-                Price = priceOptionValue.Price,
-                PriceDate = priceOptionValue.PriceDate,
-                PriceDateStatus = priceOptionValue.PriceDateStatus
-            }
-            );
-        }
-
-        if (requestVersion != _priceOptionRequestVersion)
-        {
-            return false;
-        }
-
-        target.Clear();
-
-        foreach (var priceOption in ApplyPriceRankIndicators(priceOptions, pricePreference))
-        {
-            target.Add(priceOption);
-        }
-
-        return true;
-    }
-
-    private static IEnumerable<CraftingSellPriceOption> ApplyPriceRankIndicators(
-        IEnumerable<CraftingSellPriceOption> priceOptions,
-        CraftingPricePreference pricePreference)
-    {
-        var priceOptionsWithValue = priceOptions
-            .Where(x => x.Price > 0m);
-
-        var orderedPriceOptions = pricePreference == CraftingPricePreference.LowerIsBetter
-            ? priceOptionsWithValue.OrderBy(x => x.Price).ThenByDescending(x => x.PriceDate)
-            : priceOptionsWithValue.OrderByDescending(x => x.Price).ThenByDescending(x => x.PriceDate);
-
-        var bestPrices = orderedPriceOptions
-            .Take(3)
-            .Select((x, index) => new
-            {
-                x.Location,
-                Indicator = new string('<', 3 - index)
-            }
-            )
-            .ToDictionary(x => x.Location, x => x.Indicator);
-
-        foreach (var priceOption in priceOptions)
-        {
-            yield return new CraftingSellPriceOption
-            {
-                Location = priceOption.Location,
-                LocationName = priceOption.LocationName,
-                Price = priceOption.Price,
-                PriceDate = priceOption.PriceDate,
-                PriceDateStatus = priceOption.PriceDateStatus,
-                PriceRankIndicator = bestPrices.TryGetValue(priceOption.Location, out var indicator) ? indicator : string.Empty
-            }
-            ;
-        }
-    }
-
-    private void ClearSellPriceOptions()
-    {
-        _priceOptionRequestVersion++;
-        _sellPriceOptionsItemUniqueName = string.Empty;
-        SellPriceOptions.Clear();
-        IsSellPricePopupOpen = false;
-    }
-
-    private int BeginPriceOptionRequest()
-    {
-        CloseAllPriceOptionPopups();
-        return _priceOptionRequestVersion;
-    }
-
-    private static CraftingSellPriceOptionValue GetSellPriceOptionValue(IEnumerable<MarketResponse> prices, MarketLocation location)
-    {
-        var locationPrices = prices
-            .Where(x => GetMarketLocationFromPrice(x) == location)
-            .ToList();
-
-        if (locationPrices.Count == 0)
-        {
-            return CraftingSellPriceOptionValue.Empty;
-        }
-
-        if (location == MarketLocation.BlackMarket)
-        {
-            var blackMarketPrice = locationPrices
-                .OrderByDescending(x => x.BuyPriceMax)
-                .ThenByDescending(x => x.BuyPriceMaxDate)
-                .FirstOrDefault();
-
-            return CreateSellPriceOptionValue(blackMarketPrice?.BuyPriceMax ?? 0ul, blackMarketPrice?.BuyPriceMaxDate ?? DateTime.MinValue);
-        }
-
-        var sellPrice = locationPrices
-            .Where(x => x.SellPriceMin > 0)
-            .OrderBy(x => x.SellPriceMin)
-            .ThenByDescending(x => x.SellPriceMinDate)
-            .FirstOrDefault();
-
-        return CreateSellPriceOptionValue(sellPrice?.SellPriceMin ?? 0ul, sellPrice?.SellPriceMinDate ?? DateTime.MinValue);
-    }
-
-    private static CraftingSellPriceOptionValue CreateSellPriceOptionValue(ulong price, DateTime priceDate)
-    {
-        if (price <= 0 || priceDate == DateTime.MinValue)
-        {
-            return CraftingSellPriceOptionValue.Empty;
-        }
-
-        return new CraftingSellPriceOptionValue((decimal) price, priceDate, priceDate.GetValueTimeStatus());
-    }
-
-    private readonly record struct CraftingSellPriceOptionValue(decimal Price, DateTime PriceDate, ValueTimeStatus PriceDateStatus)
-    {
-        public static CraftingSellPriceOptionValue Empty => new(0m, DateTime.MinValue, ValueTimeStatus.NoValue);
-    }
-
-    private static MarketLocation GetMarketLocationFromPrice(MarketResponse price)
-    {
-        if (price == null)
-        {
-            return MarketLocation.Unknown;
-        }
-
-        var marketLocation = price.MarketLocation;
-        if (marketLocation != MarketLocation.Unknown)
-        {
-            return marketLocation;
-        }
-
-        return price.City switch
-        {
-            "BlackMarket" => MarketLocation.BlackMarket,
-            "FortSterling" => MarketLocation.FortSterlingMarket,
-            "SwampCross" => MarketLocation.SwampCross,
-            "ForestCross" => MarketLocation.ForestCross,
-            "SteppeCross" => MarketLocation.SteppeCross,
-            "HighlandCross" => MarketLocation.HighlandCross,
-            "MountainCross" => MarketLocation.MountainCross,
-            "SmugglersNetwork" => MarketLocation.SmugglersDen,
-            _ => MarketLocation.Unknown
-        };
-    }
-
     private SavedCrafting CreateSavedCrafting()
     {
         var id = SelectedSavedCrafting?.ItemUniqueName == SelectedItem?.UniqueName ? SelectedSavedCrafting.Id : Guid.NewGuid();
@@ -1632,6 +1627,7 @@ public class CraftingBindings : BaseViewModel
             SetupFeePercent = SetupFeePercent,
             OtherCosts = OtherCosts,
             OutputUnitPrice = OutputUnitPrice,
+            SellsToOrder = SellsToOrder(),
             Notes = Notes,
             Resources = Resources.Select(CloneResource).ToList(),
             Journal = CloneJournal(Journal),
@@ -1722,8 +1718,22 @@ public class CraftingBindings : BaseViewModel
         PrepareJournal(journal);
         Journal = journal;
 
+        // AlbionHub: the prices of the saved crafting stay until 「更新价格」 is pressed; the lists beside them are new
+        _savedSellsToOrder = SellsToOrder(savedCrafting);
+        _prices = new Dictionary<string, MarketPrices.Answer>(StringComparer.Ordinal);
+        OutputPrice.Reset();
+        OutputPrice.KeepSaved();
+
+        foreach (var resource in Resources)
+        {
+            resource.Price.KeepSaved();
+        }
+
+        Journal?.EmptyPrice.KeepSaved();
+        Journal?.FullPrice.KeepSaved();
         _isLoading = false;
         Recalculate();
+        _ = RefreshPricesAsync();
         StatusText = LocalizationController.Translation("CRAFTING_LOADED");
     }
 
@@ -1760,12 +1770,14 @@ public class CraftingBindings : BaseViewModel
         SalesTaxPercent = 4m;
         SetupFeePercent = 2.5m;
         OtherCosts = 0m;
-        OutputUnitPrice = 0m;
+        ResetOutputPrice();
         Notes = string.Empty;
         _amountCrafted = 1;
 
         _isLoading = false;
         Calculation = new CraftingCalculationResult();
+        StationNote = string.Empty;
+        MaterialsAtHandText = string.Empty;
     }
 
     private void ClearSelectedItemData()
@@ -1779,7 +1791,10 @@ public class CraftingBindings : BaseViewModel
         SelectedCraftingLocation = null;
         _amountCrafted = 1;
         Notes = string.Empty;
+        ResetOutputPrice();
         Calculation = new CraftingCalculationResult();
+        StationNote = string.Empty;
+        MaterialsAtHandText = string.Empty;
     }
 
     private bool CanSaveCurrentCrafting()
@@ -1797,51 +1812,17 @@ public class CraftingBindings : BaseViewModel
                 return;
             }
 
-            try
-            {
-                OutputUnitPrice = await LoadPriceAsync(SelectedItem.UniqueName, SelectedMarketLocation, SelectedMarketLocation == MarketLocation.BlackMarket);
-
-                foreach (var resource in Resources)
-                {
-                    resource.UnitPrice = await LoadPriceAsync(resource.UniqueName, SelectedMarketLocation, false);
-                }
-
-                if (Journal != null)
-                {
-                    Journal.EmptyJournalPrice = await LoadPriceAsync(Journal.EmptyJournalUniqueName, SelectedMarketLocation, false);
-                    Journal.FullJournalPrice = await LoadPriceAsync(Journal.FullJournalUniqueName, SelectedMarketLocation, false);
-                }
-
-                StatusText = LocalizationController.Translation("CRAFTING_MARKET_PRICES_LOADED");
-            }
-            catch (Exception e)
-            {
-                DebugConsole.WriteError(MethodBase.GetCurrentMethod()?.DeclaringType, e);
-                Log.Error(e, "Crafting market prices could not be loaded");
-                StatusText = LocalizationController.Translation("CRAFTING_MARKET_PRICES_COULD_NOT_BE_LOADED");
-            }
+            // AlbionHub: in every box but those typed by hand; a market without a price no longer empties them
+            var boxes = Resources.Select(x => x.Price).Append(OutputPrice).Concat(Journal == null ? [] : new[] { Journal.EmptyPrice, Journal.FullPrice }).ToList();
+            boxes.ForEach(x => x.Renew());
+            var isLoaded = await RefreshPricesAsync(true);
+            StatusText = AlbionHubText.Get(!isLoaded ? "AH_PRICES_FAILED" : boxes.Any(x => x.Way == CraftingPriceWay.Typed) ? "AH_PRICES_NEW_TYPED" : "AH_PRICES_NEW");
         }
         catch (Exception e)
         {
             Log.Error(e, "Error loading market prices");
+            StatusText = AlbionHubText.Get("AH_PRICES_FAILED");
         }
-    }
-
-    private static async Task<decimal> LoadPriceAsync(string uniqueName, MarketLocation location, bool useBuyPrice)
-    {
-        var prices = await ApiController.GetCityItemPricesFromJsonAsync(uniqueName).ConfigureAwait(true);
-        var locationName = Locations.GetParameterName(location);
-        var price = prices?
-            .Where(x => string.Equals(x?.City, locationName, StringComparison.OrdinalIgnoreCase))
-            .OrderByDescending(x => useBuyPrice ? x.BuyPriceMaxDate : x.SellPriceMinDate)
-            .FirstOrDefault();
-
-        if (price == null)
-        {
-            return 0m;
-        }
-
-        return useBuyPrice ? price.BuyPriceMax : price.SellPriceMin;
     }
 
     private static CraftingResourceEntry CloneResource(CraftingResourceEntry resource)
@@ -1918,7 +1899,8 @@ public class CraftingBindings : BaseViewModel
             StationFee = crafting.StationFee,
             NutritionConsumedPerRun = _stationFeeService.GetNutritionConsumedPerRun(item),
             SalesTaxPercent = crafting.SalesTaxPercent,
-            SetupFeePercent = crafting.SetupFeePercent,
+            SetupFeePercent = SellsToOrder(crafting) ? 0m : crafting.SetupFeePercent,
+            JournalSetupFeePercent = crafting.SetupFeePercent,
             OtherCosts = crafting.OtherCosts,
             OutputUnitWeight = ItemController.GetWeight(item?.FullItemInformation),
             Resources = (crafting.Resources ?? [])

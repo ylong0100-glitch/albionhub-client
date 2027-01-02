@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
@@ -22,7 +23,7 @@ public sealed class AlbionHubApi
     private readonly HttpClient _http;
 
     /// <summary>The AlbionHub part's own version (the site compares it); the release tag ah-vX.Y.Z must match.</summary>
-    public const string ModuleVersion = "1.0.10";
+    public const string ModuleVersion = "1.0.11";
 
     public static string Version => ModuleVersion;
 
@@ -186,6 +187,12 @@ public sealed class AlbionHubApi
         content.Headers.ContentEncoding.Add("gzip");
         req.Content = content;
         return SendAsync(req, ct);
+    }
+
+    /// <summary>Market prices of these items (Asia server), for the crafting page, the item window and the price alerts: no token.</summary>
+    public Task<Answer> PricesAsync(IEnumerable<string> ids, CancellationToken ct)
+    {
+        return SendAsync(new HttpRequestMessage(HttpMethod.Get, Url("/api/client/v1/prices?ids=" + string.Join(',', ids.Select(id => Uri.EscapeDataString(id))))), ct);
     }
 
     /// <summary>One upload: the JSON already gzipped.</summary>

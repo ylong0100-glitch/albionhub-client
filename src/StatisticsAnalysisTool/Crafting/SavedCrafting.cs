@@ -38,6 +38,9 @@ public class SavedCrafting : BaseViewModel
     public decimal SetupFeePercent { get; set; } = 2.5m;
     public decimal OtherCosts { get; set; }
     public decimal OutputUnitPrice { get; set; }
+
+    /// <summary>AlbionHub: sold at once to a buy order (Black Market): no setup fee.</summary>
+    public bool SellsToOrder { get; set; }
     public string Notes
     {
         get;

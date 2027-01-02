@@ -28,10 +28,19 @@ public static class ApiController
     ///     Returns a list of all city item prices by uniqueName.
     /// </summary>
     /// <exception cref="TooManyRequestsException"></exception>
-    public static async Task<List<MarketResponse>> GetCityItemPricesFromJsonAsync(string uniqueName)
+    public static Task<List<MarketResponse>> GetCityItemPricesFromJsonAsync(string uniqueName)
     {
-        var locations = Locations.GetAllMarketLocations();
-        return await GetCityItemPricesFromJsonAsync(uniqueName, locations, [1, 2, 3, 4, 5]);
+        // AlbionHub: albionhub.cn first, the price service when it does not answer, the player's own looks on top; never null
+        return AlbionHub.MarketPrices.RowsAsync(uniqueName);
+    }
+
+    /// <summary>
+    ///     AlbionHub: the price service itself. Several items go into one question, their ids separated by commas.
+    /// </summary>
+    /// <exception cref="TooManyRequestsException"></exception>
+    internal static Task<List<MarketResponse>> GetPublicPricesAsync(string uniqueNames)
+    {
+        return GetCityItemPricesFromJsonAsync(uniqueNames, Locations.GetAllMarketLocations(), [1, 2, 3, 4, 5]);
     }
 
     /// <summary>
@@ -73,7 +82,7 @@ public static class ApiController
             response.EnsureSuccessStatusCode();
 
             var result = await DeserializeResponseAsync<List<MarketResponse>>(response, timeoutCts.Token);
-            return MergeMarketAndPortalLocations(result);
+            return result.GroupBy(x => x.ItemTypeId).SelectMany(x => MergeMarketAndPortalLocations(x.ToList())).ToList();
         }
         catch (TooManyRequestsException)
         {
@@ -651,12 +660,8 @@ public static class ApiController
 
     private static ServerLocation GetCurrentServerLocation()
     {
-        if (!ServiceLocator.IsServiceInDictionary<AlbionServerDetectionService>())
-        {
-            return ServerLocation.Unknown;
-        }
-
-        return ServiceLocator.Resolve<AlbionServerDetectionService>().CurrentServerLocation;
+        // AlbionHub: before the game is seen, the server chosen at the first start (upstream: always America)
+        return AlbionHub.PriceServer.Current;
     }
 
     private static string GetApiMarketLocation(MarketLocation marketLocation)

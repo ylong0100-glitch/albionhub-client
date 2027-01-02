@@ -41,4 +41,12 @@ public class MarketResponse
 
     [JsonPropertyName("buy_price_max_date")]
     public DateTime BuyPriceMaxDate { get; set; }
+
+    /// <summary>AlbionHub: the lowest sell price was seen in the game's market window on this computer.</summary>
+    [JsonIgnore]
+    public bool IsSellSeenHere { get; set; }
+
+    /// <summary>AlbionHub: the highest buy price was seen in the game's market window on this computer.</summary>
+    [JsonIgnore]
+    public bool IsBuySeenHere { get; set; }
 }

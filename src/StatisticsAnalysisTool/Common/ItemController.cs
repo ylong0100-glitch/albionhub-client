@@ -129,104 +129,101 @@ public static class ItemController
 
     #region Item value
 
+    /// <summary>
+    /// The item's value as the game counts it (crafting stations charge by it: 0.1125 nutrition a point). AlbionHub: an item
+    /// with a value of its own keeps it; else its FIRST recipe counts, each material with its value, and a material without
+    /// one (equipment, mounts) through its own recipe. Upstream added up alternative recipes, left equipment used as
+    /// material at 0 and dropped the enchantment of shapeshifter staffs: about one item in ten came out wrong.
+    /// </summary>
     public static double GetItemValue(object itemJsonObject, int level)
     {
-        var resultItemValue = 0d;
+        return GetItemValue(itemJsonObject, level, 0);
+    }
 
-        switch (itemJsonObject)
+    private static double GetItemValue(object itemJsonObject, int level, int depth)
+    {
+        if (itemJsonObject == null || depth > 6)
         {
-            case HideoutItem hideoutItem:
-                return (hideoutItem.CraftingRequirements ?? new List<CraftingRequirements>())
-                    .Sum(craftingRequirement => GetItemValueByCraftingRequirements(craftingRequirement, level));
-            case FarmableItem farmableItem:
-                return (farmableItem.CraftingRequirements ?? new List<CraftingRequirements>())
-                    .Sum(craftingRequirement => GetItemValueByCraftingRequirements(craftingRequirement, level));
-            case SimpleItem simpleItem:
-                return (simpleItem.CraftingRequirements ?? new List<CraftingRequirements>())
-                    .Sum(craftingRequirement => GetItemValueByCraftingRequirements(craftingRequirement, level));
-            case ConsumableItem consumableItem:
-                return GetItemValueByCraftingRequirements(level > 0
-                    ? GetCraftingRequirementsByEnchantment(consumableItem.Enchantments?.Enchantment, level)
-                    : consumableItem.CraftingRequirements?.FirstOrDefault(), level);
-            case ConsumableFromInventoryItem consumableFromInventoryItem:
-                return GetItemValueByCraftingRequirements(level > 0
-                    ? GetCraftingRequirementsByEnchantment(consumableFromInventoryItem.Enchantments?.Enchantment, level)
-                    : consumableFromInventoryItem.CraftingRequirements?.FirstOrDefault(), level);
-            case EquipmentItem equipmentItem:
-                return GetItemValueByCraftingRequirements(level > 0
-                    ? GetCraftingRequirementsByEnchantment(equipmentItem.Enchantments?.Enchantment, level)
-                    : equipmentItem.CraftingRequirements?.FirstOrDefault(), level);
-            case Weapon weapon:
-                return GetItemValueByCraftingRequirements(level > 0
-                    ? GetCraftingRequirementsByEnchantment(weapon.Enchantments?.Enchantment, level)
-                    : weapon.CraftingRequirements?.FirstOrDefault(), level);
-            case Mount mount:
-                return (mount.CraftingRequirements ?? new List<CraftingRequirements>())
-                    .Sum(craftingRequirement => GetItemValueByCraftingRequirements(craftingRequirement, level));
-            case FurnitureItem furnitureItem:
-                return (furnitureItem.CraftingRequirements ?? new List<CraftingRequirements>())
-                    .Sum(craftingRequirement => GetItemValueByCraftingRequirements(craftingRequirement, level));
-            case JournalItem journalItem:
-                return (journalItem.CraftingRequirements ?? new List<CraftingRequirements>())
-                    .Sum(craftingRequirement => GetItemValueByCraftingRequirements(craftingRequirement, level));
-            case TransformationWeapon transformationWeapon:
-                return (transformationWeapon.CraftingRequirements ?? new List<CraftingRequirements>())
-                    .Sum(craftingRequirement => GetItemValueByCraftingRequirements(craftingRequirement, level));
+            return 0d;
+        }
+
+        var ownValue = GetOwnItemValue(itemJsonObject);
+        if (level <= 0 && ownValue.Value > 0d)
+        {
+            return ownValue.Value;
+        }
+
+        var resultItemValue = 0d;
+        foreach (var craftResource in GetFirstRecipe(itemJsonObject, level)?.CraftResource ?? [])
+        {
+            var materialLevel = int.TryParse(craftResource.EnchantmentLevel, NumberStyles.Integer, CultureInfo.InvariantCulture, out var enchantment) ? enchantment : 0;
+            var material = GetItemByUniqueName(craftResource.UniqueName)?.FullItemInformation;
+            var materialValue = GetOwnItemValue(material);
+            resultItemValue += (materialValue.IsGiven ? materialValue.Value : GetItemValue(material, materialLevel, depth + 1)) * craftResource.Count;
         }
 
         return resultItemValue;
     }
 
-    private static double GetItemValueByCraftingRequirements(CraftingRequirements craftingRequirements, int level)
+    /// <summary>The value written down for the item itself; "0" is given too (tomes, tokens: free of charge).</summary>
+    private static (bool IsGiven, double Value) GetOwnItemValue(object itemJsonObject)
     {
-        var resultItemValue = 0d;
-
-        foreach (var craftResource in craftingRequirements?.CraftResource ?? [])
+        var text = itemJsonObject switch
         {
-            var itemObject = GetItemByUniqueName(craftResource.UniqueName)?.FullItemInformation;
-            var itemValue = ItemValueFromGroundItem(itemObject);
+            SimpleItem x => x.ItemValue,
+            ConsumableItem x => x.ItemValue,
+            ConsumableFromInventoryItem x => x.ItemValue,
+            Mount x => x.ItemValue,
+            FarmableItem x => x.ItemValue,
+            FurnitureItem x => x.ItemValue,
+            HideoutItem x => x.ItemValue,
+            CrystalLeagueItem x => x.ItemValue,
+            KillTrophyItem x => x.ItemValue,
+            _ => null
+        };
 
-            if (itemValue <= 0 && itemObject is SimpleItem simpleItem && ExistMoreCraftingRequirements(simpleItem))
+        return string.IsNullOrEmpty(text)
+            ? (false, 0d)
+            : (true, double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) ? value : 0d);
+    }
+
+    private static CraftingRequirements GetFirstRecipe(object itemJsonObject, int level)
+    {
+        if (level > 0)
+        {
+            var enchantments = itemJsonObject switch
             {
-                itemValue = GetItemValue(simpleItem, level);
+                Weapon x => x.Enchantments?.Enchantment,
+                TransformationWeapon x => x.Enchantments?.Enchantment,
+                EquipmentItem x => x.Enchantments?.Enchantment,
+                ConsumableItem x => x.Enchantments?.Enchantment,
+                ConsumableFromInventoryItem x => x.Enchantments?.Enchantment,
+                _ => null
+            };
+
+            var recipe = enchantments?.FirstOrDefault(x => x?.EnchantmentLevelInteger == level)?.CraftingRequirements?.FirstOrDefault();
+            if (recipe != null)
+            {
+                return recipe;
             }
-
-            resultItemValue += itemValue * craftResource.Count;
         }
-        return resultItemValue;
-    }
 
-    private static double ItemValueFromGroundItem(ItemJsonObject itemJsonObject)
-    {
-        var itemValue = 0;
-
-        switch (itemJsonObject)
+        return itemJsonObject switch
         {
-            case SimpleItem simpleItem:
-                int.TryParse(simpleItem.ItemValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out itemValue);
-                return itemValue;
-            case ConsumableItem consumableItem:
-                int.TryParse(consumableItem.ItemValue, NumberStyles.Integer, CultureInfo.InvariantCulture, out itemValue);
-                return itemValue;
-            default:
-                return itemValue;
-        }
-    }
-
-    private static CraftingRequirements GetCraftingRequirementsByEnchantment(IEnumerable<Enchantment> enchantments, int level)
-    {
-        var enchantment = enchantments?.FirstOrDefault(x => x?.EnchantmentLevelInteger == level);
-        return enchantment == null ? new CraftingRequirements() : enchantment.CraftingRequirements?.FirstOrDefault();
-    }
-
-    private static bool ExistMoreCraftingRequirements(ItemJsonObject itemJsonObject)
-    {
-        if (itemJsonObject is not SimpleItem simpleItem)
-        {
-            return false;
-        }
-
-        return string.IsNullOrEmpty(simpleItem.ItemValue) && simpleItem.CraftingRequirements?.Count > 0;
+            Weapon x => x.CraftingRequirements?.FirstOrDefault(),
+            TransformationWeapon x => x.CraftingRequirements?.FirstOrDefault(),
+            EquipmentItem x => x.CraftingRequirements?.FirstOrDefault(),
+            TrackingItem x => x.CraftingRequirements?.FirstOrDefault(),
+            Mount x => x.CraftingRequirements?.FirstOrDefault(),
+            ConsumableItem x => x.CraftingRequirements?.FirstOrDefault(),
+            ConsumableFromInventoryItem x => x.CraftingRequirements?.FirstOrDefault(),
+            SimpleItem x => x.CraftingRequirements?.FirstOrDefault(),
+            FarmableItem x => x.CraftingRequirements?.FirstOrDefault(),
+            FurnitureItem x => x.CraftingRequirements?.FirstOrDefault(),
+            JournalItem x => x.CraftingRequirements?.FirstOrDefault(),
+            HideoutItem x => x.CraftingRequirements?.FirstOrDefault(),
+            _ => null
+        };
     }
 
     #endregion

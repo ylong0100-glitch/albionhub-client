@@ -39,6 +39,9 @@ public static class AlbionHubModule
     private static UploadQueue _queue;
     private static PlayStats _play;
 
+    /// <summary>The prices the player has seen in the game, kept on this computer (the crafting page calculates with them).</summary>
+    internal static SeenPrices Looks { get; set; } = new(System.IO.Path.Combine(AlbionHubSettings.Dir, "seen-prices.json"));
+
     public static void Attach(ReceiverBuilder builder)
     {
         builder.AddObserver(Observer);
@@ -62,8 +65,11 @@ public static class AlbionHubModule
                 Status.ServerHint = ServerHint();
                 Status.LastRead = LastRead(page);
             };
+            Looks.Load();
+            Observer.Elsewhere = (rows, map) => Looks.Add(rows, PriceServer.Current, SiteMarket.AnyName(map));
             Observer.Scans = rows =>
             {
+                Looks.Add(rows, PriceServer.Current);
                 if (Status.ScansOff || !IsAsia())
                 {
                     return;
@@ -148,6 +154,14 @@ public static class AlbionHubModule
         _pairing?.Cancel();
         _queue?.Stop(TimeSpan.FromSeconds(3));
         _play?.Stop(TimeSpan.FromSeconds(3));
+        Looks.Save();
+    }
+
+    /// <summary>The site's answer with the market prices of these items, null when there is none (MarketPrices).</summary>
+    internal static async Task<JsonNode> PricesAsync(IReadOnlyCollection<string> items, CancellationToken ct)
+    {
+        var answer = await Api.PricesAsync(items, ct).ConfigureAwait(false);
+        return answer.Ok ? answer.Body : null;
     }
 
     private static bool IsTracking()

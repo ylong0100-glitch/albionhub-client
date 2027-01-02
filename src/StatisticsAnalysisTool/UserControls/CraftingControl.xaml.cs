@@ -15,6 +15,17 @@ public partial class CraftingControl
     public CraftingControl()
     {
         InitializeComponent();
+        IsVisibleChanged += (_, _) => TellPageVisible();
+        DataContextChanged += (_, _) => TellPageVisible();
+    }
+
+    /// <summary>AlbionHub: prices are kept up to date only while the page is on the screen.</summary>
+    private void TellPageVisible()
+    {
+        if (DataContext is MainWindowViewModel mainWindowViewModel)
+        {
+            mainWindowViewModel.CraftingBindings?.SetPageVisible(IsVisible);
+        }
     }
 
     private void SavedCraftings_OnSelectionChanged(object sender, SelectionChangedEventArgs e)

@@ -65,7 +65,7 @@ public class CraftingCalculator
         result.SalesTax = RoundSilver(result.SalesRevenueGross * Math.Clamp(input.SalesTaxPercent, 0m, 100m) / 100m);
         result.SetupFee = RoundSilver(result.SalesRevenueGross * Math.Clamp(input.SetupFeePercent, 0m, 100m) / 100m);
         result.SalesRevenueNet = RoundSilver(result.SalesRevenueGross - result.SalesTax - result.SetupFee);
-        result.Journal = CalculateJournal(input.Journal, craftingRuns);
+        result.Journal = CalculateJournal(input.Journal, craftingRuns, 1m - Math.Clamp(input.SalesTaxPercent + (input.JournalSetupFeePercent ?? input.SetupFeePercent), 0m, 100m) / 100m);
         result.JournalCosts = result.Journal?.TotalEmptyJournalCosts ?? 0m;
         result.JournalRevenue = result.Journal?.TotalFullJournalRevenue ?? 0m;
         result.TotalCosts = RoundSilver(result.NetMaterialCosts + result.StationFee + result.JournalCosts + result.OtherCosts);
@@ -112,7 +112,12 @@ public class CraftingCalculator
         return Math.Min(expectedReturnQuantity, maxReturnQuantity);
     }
 
-    private static CraftingJournalResult CalculateJournal(CraftingJournalInput journal, int craftingRuns)
+    /// <summary>
+    /// AlbionHub: a journal that is only partly full goes on being filled by the next crafting, so only the filled share of it
+    /// is charged and only that share brings money (upstream charged every begun journal whole and credited only the full
+    /// ones). What full journals sell for bears the market's tax and setup fee like the item itself (keptShare).
+    /// </summary>
+    private static CraftingJournalResult CalculateJournal(CraftingJournalInput journal, int craftingRuns, decimal keptShare)
     {
         if (journal is not { MaxFamePerJournal: > 0m } || journal.FamePerRun <= 0m || craftingRuns <= 0)
         {
@@ -123,6 +128,7 @@ public class CraftingCalculator
         var requiredEmptyJournals = (int) Math.Ceiling(totalFame / journal.MaxFamePerJournal);
         var expectedFullJournals = (int) Math.Floor(totalFame / journal.MaxFamePerJournal);
         var partialJournalFame = totalFame % journal.MaxFamePerJournal;
+        var filledJournals = totalFame / journal.MaxFamePerJournal;
 
         return new CraftingJournalResult
         {
@@ -136,8 +142,8 @@ public class CraftingCalculator
             PartialJournalPercent = RoundPercent(partialJournalFame / journal.MaxFamePerJournal * 100m),
             EmptyJournalPrice = RoundSilver(journal.EmptyJournalPrice),
             FullJournalPrice = RoundSilver(journal.FullJournalPrice),
-            TotalEmptyJournalCosts = RoundSilver(requiredEmptyJournals * journal.EmptyJournalPrice),
-            TotalFullJournalRevenue = RoundSilver(expectedFullJournals * journal.FullJournalPrice),
+            TotalEmptyJournalCosts = RoundSilver(filledJournals * journal.EmptyJournalPrice),
+            TotalFullJournalRevenue = RoundSilver(filledJournals * journal.FullJournalPrice * keptShare),
             TotalJournalWeight = requiredEmptyJournals * journal.UnitWeight
         };
     }

@@ -85,6 +85,36 @@ public static class AlbionHubText
         ["AH_ACC_EXITLAG"] = ("尚未收到游戏数据。检测到 ExitLag：请在它的设置中把数据包转发方式改为「Legacy - NDIS」，再重新进入游戏。", "No game data yet. ExitLag is running: set its packets redirection method to \"Legacy - NDIS\", then enter the game again."),
         ["AH_ACC_OTHER"] = ("尚未收到游戏数据。检测到游戏加速器：请选择「路由模式」重新加速，再重新进入游戏。", "No game data yet. A game accelerator is running: choose its route mode, boost again, then enter the game again."),
         ["AH_ACC_NONE"] = ("尚未收到游戏数据。进入游戏后仍未收到时，请确认已安装 Npcap；使用加速器或 VPN 时，请选择「路由模式」。", "No game data yet. If you are already in the game, check that Npcap is installed; with an accelerator or a VPN, choose its route mode."),
+        // the crafting page's prices (CraftingPrices, CraftingPriceSource)
+        ["AH_MARKET_BEST"] = ("各城最优", "Best of all markets"),
+        ["AH_MARKET_NO_NAME"] = ("城市未识别", "City not known"),
+        ["AH_MARKET_READ"] = ("在游戏集市中查看的价格会自动更新到本页。最近读取：", "Prices you look at in the game's market arrive here by themselves. Last read: "),
+        ["AH_PRICE_NONE"] = ("暂无价格，请手动填写", "No price known; type one"),
+        ["AH_PRICE_TYPED"] = ("手动填写", "Typed by hand"),
+        ["AH_PRICE_SAVED"] = ("保存时的价格", "Price when it was saved"),
+        ["AH_PRICE_ORDER"] = ("购入订单", "Buy order"),
+        ["AH_PRICE_AVERAGE"] = ("近 15 天均价", "15-day average"),
+        ["AH_PRICE_SEEN"] = ("游戏内查看", "Seen in the game"),
+        ["AH_PRICE_LOW"] = ("近 15 天低位", "Low for 15 days"),
+        ["AH_PRICE_HIGH"] = ("近 15 天高位", "High for 15 days"),
+        ["AH_PRICE_DREAM"] = ("远高于均价", "Far above the average"),
+        ["AH_PRICE_ELSEWHERE"] = ("{0}暂无价格，取自{1}", "No price in {0}; from {1}"),
+        ["AH_PRICE_AUTO"] = ("自动选择", "Automatic"),
+        ["AH_PRICE_AUTO_NONE"] = ("暂无可用价格", "No price to count with"),
+        ["AH_RAISED"] = ("自己养", "Raised yourself"),
+        ["AH_RAISED_PLAIN"] = ("饲料和幼崽成本，不培育", "Feed and young animal, not nurtured"),
+        ["AH_RAISED_NURTURED"] = ("饲料和幼崽成本，培育（消耗专注点）", "Feed and young animal, nurtured with focus"),
+        ["AH_AGE_NOW"] = ("刚刚", "just now"),
+        ["AH_AGE_MINUTES"] = ("{0} 分钟前", "{0} min ago"),
+        ["AH_AGE_HOURS"] = ("{0} 小时前", "{0} h ago"),
+        ["AH_AGE_DAYS"] = ("{0} 天前", "{0} days ago"),
+        ["AH_STATION_NOTE"] = ("每次制造消耗 {0} 营养，按此计费，与游戏相同", "One crafting uses {0} nutrition; the fee is charged by it, as in the game"),
+        ["AH_STATION_FREE"] = ("T1、T2 物品在制造站免费制造", "Tier 1 and 2 items are crafted free of charge"),
+        ["AH_HAND_MORE"] = ("材料已在手中时：直接出售材料约得 {0}，制作后出售约得 {1}，制作多得 {2}。", "With the materials at hand: sold as they are about {0}, crafted and sold about {1}; crafting brings {2} more."),
+        ["AH_HAND_LESS"] = ("材料已在手中时：直接出售材料约得 {0}，制作后出售约得 {1}，制作少得 {2}。", "With the materials at hand: sold as they are about {0}, crafted and sold about {1}; crafting brings {2} less."),
+        ["AH_PRICES_NEW"] = ("价格已更新", "Prices are up to date"),
+        ["AH_PRICES_NEW_TYPED"] = ("价格已更新，手动填写的价格保持不变", "Prices are up to date; those typed by hand stay"),
+        ["AH_PRICES_FAILED"] = ("价格获取失败，请检查网络后重试。在游戏集市中查看过的价格仍可使用。", "The prices could not be fetched; check the network and try again. Prices seen in the game still count."),
         // GPL-3.0 notice (Settings page): the only place in the program that names the original author
         ["AH_ABOUT"] = ("基于 Triky313 的 Statistics Analysis Tool 修改，按 GPL-3.0 开源，不提供任何担保。源码：", "Based on Triky313's Statistics Analysis Tool, open source under GPL-3.0, without any warranty. Source: "),
     };
@@ -96,6 +126,11 @@ public static class AlbionHubText
 
     /// <summary>A market as players call it (as on the site).</summary>
     public static string MarketName(string market) => IsChinese() && Markets.TryGetValue(market, out var zh) ? zh : market;
+
+    private static readonly (string Zh, string En)[] Qualities = [("普通", "Normal"), ("良好", "Good"), ("优秀", "Outstanding"), ("杰出", "Excellent"), ("不凡", "Masterpiece")];
+
+    /// <summary>1 … 5 as the game calls them.</summary>
+    public static string Quality(int quality) => quality is < 1 or > 5 ? string.Empty : IsChinese() ? Qualities[quality - 1].Zh : Qualities[quality - 1].En;
 
     /// <summary>「AlbionHub 客户端」 / "AlbionHub Client": window titles, the tray, the footer.</summary>
     public static string AppName => Get("AH_APP_NAME");

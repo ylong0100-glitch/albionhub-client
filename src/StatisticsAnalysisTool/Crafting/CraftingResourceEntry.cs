@@ -1,8 +1,8 @@
 using StatisticsAnalysisTool.Common;
+using StatisticsAnalysisTool.Enumerations;
 using StatisticsAnalysisTool.Localization;
 using StatisticsAnalysisTool.ViewModels;
 using System;
-using System.Collections.ObjectModel;
 using System.Text.Json.Serialization;
 using System.Windows.Media.Imaging;
 
@@ -44,12 +44,9 @@ public class CraftingResourceEntry : BaseViewModel
     [JsonIgnore]
     public BitmapImage Icon { get; set; }
 
+    /// <summary>AlbionHub: where the price comes from, and the other prices known.</summary>
     [JsonIgnore]
-    public ObservableCollection<CraftingSellPriceOption> PriceOptions
-    {
-        get;
-    }
-    = [];
+    public CraftingPriceSource Price { get; } = new(CraftingPricePreference.LowerIsBetter);
 
     [JsonIgnore]
     public bool IsPricePopupOpen
@@ -67,7 +64,13 @@ public class CraftingResourceEntry : BaseViewModel
         get;
         set
         {
+            if (field == value)
+            {
+                return;
+            }
+
             field = value;
+            Price.Changed();
             ValuesChanged?.Invoke();
             OnPropertyChanged();
         }

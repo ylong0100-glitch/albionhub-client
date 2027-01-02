@@ -1,7 +1,7 @@
 using StatisticsAnalysisTool.Common;
+using StatisticsAnalysisTool.Enumerations;
 using StatisticsAnalysisTool.ViewModels;
 using System;
-using System.Collections.ObjectModel;
 using System.Text.Json.Serialization;
 using System.Windows.Media.Imaging;
 
@@ -24,19 +24,12 @@ public class CraftingJournalEntry : BaseViewModel
     [JsonIgnore]
     public BitmapImage Icon { get; set; }
 
+    /// <summary>AlbionHub: where the prices come from, and the other prices known.</summary>
     [JsonIgnore]
-    public ObservableCollection<CraftingSellPriceOption> EmptyJournalPriceOptions
-    {
-        get;
-    }
-    = [];
+    public CraftingPriceSource EmptyPrice { get; } = new(CraftingPricePreference.LowerIsBetter);
 
     [JsonIgnore]
-    public ObservableCollection<CraftingSellPriceOption> FullJournalPriceOptions
-    {
-        get;
-    }
-    = [];
+    public CraftingPriceSource FullPrice { get; } = new(CraftingPricePreference.HigherIsBetter);
 
     [JsonIgnore]
     public bool IsEmptyJournalPricePopupOpen
@@ -65,7 +58,13 @@ public class CraftingJournalEntry : BaseViewModel
         get;
         set
         {
+            if (field == value)
+            {
+                return;
+            }
+
             field = value;
+            EmptyPrice.Changed();
             ValuesChanged?.Invoke();
             OnPropertyChanged();
         }
@@ -76,7 +75,13 @@ public class CraftingJournalEntry : BaseViewModel
         get;
         set
         {
+            if (field == value)
+            {
+                return;
+            }
+
             field = value;
+            FullPrice.Changed();
             ValuesChanged?.Invoke();
             OnPropertyChanged();
         }

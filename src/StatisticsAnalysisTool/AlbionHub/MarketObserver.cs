@@ -35,6 +35,9 @@ internal sealed class MarketObserver : IPacketObserver
     /// <summary>The rows to send for it: with a later page the best orders of the pages before go along.</summary>
     public Action<List<JsonObject>> Scans { get; set; }
 
+    /// <summary>Orders of a market the site keeps no prices for, or of an unknown map, and the map's id: for this computer only.</summary>
+    public Action<List<JsonObject>, string> Elsewhere { get; set; }
+
     /// <summary>true: the market answer came encrypted (this character's market data cannot be read).</summary>
     public Action<bool> EncryptionSeen { get; set; }
 
@@ -117,6 +120,7 @@ internal sealed class MarketObserver : IPacketObserver
             if (placed.Count < page.Count)
             {
                 Place?.Invoke(here.Length == 0 ? null : string.Empty, true);
+                Elsewhere?.Invoke(page.Where(r => r["city"].GetValue<string>().Length == 0).ToList(), here);
             }
 
             if (placed.Count > 0 && ToSend(operationCode, placed, orders.Length >= FullPage) is { Count: > 0 } rows)
