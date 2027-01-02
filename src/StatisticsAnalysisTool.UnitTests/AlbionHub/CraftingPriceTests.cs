@@ -1,6 +1,7 @@
 using FluentAssertions;
 using NUnit.Framework;
 using StatisticsAnalysisTool.AlbionHub;
+using StatisticsAnalysisTool.Common;
 using StatisticsAnalysisTool.Crafting;
 using StatisticsAnalysisTool.Enumerations;
 using StatisticsAnalysisTool.Models;
@@ -43,13 +44,12 @@ public class CraftingPriceTests
     public void WithoutTheGameTheChosenServerCounts_NeverAmericaBySilence(ServerLocation seen, ServerLocation chosen, ServerLocation expected) =>
         PriceServer.Of(seen, chosen).Should().Be(expected);
 
-    [TestCase("LymhurstPortal", "Lymhurst")]
-    [TestCase("ThetfordPortal", "Thetford")]
-    public void APortalTownHasTheMarketOfItsCity(string portal, string city)
-    {
-        var id = StatisticsAnalysisTool.Common.Locations.GetParameterName(Enum.Parse<MarketLocation>(portal));
-        SiteMarket.Name(id).Should().Be(city);
-    }
+    [TestCase("0301", "Thetford")]
+    [TestCase("1301", "Lymhurst")]
+    [TestCase("2301", "Bridgewatch")]
+    [TestCase("3301", "Martlock")]
+    [TestCase("4301", "Fort Sterling")]
+    public void APortalTownHasTheMarketOfItsCity(string map, string city) => SiteMarket.Name(map).Should().Be(city);
 
     [Test]
     public void WhatWasSeenIsKept_TheCheapestOfferAndTheHighestOrder()
