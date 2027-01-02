@@ -120,13 +120,13 @@ public class AlbionHubPictures
         ];
 
         long Ago(double minutes) => DateTimeOffset.UtcNow.AddMinutes(-minutes).ToUnixTimeMilliseconds();
-        MarketPrices.Site = (_, _) => Task.FromResult<JsonNode>(JsonNode.Parse($$"""
+        MarketPrices.Site = (_, _) => Task.FromResult<JsonNode>(JsonNode.Parse(Regex.Replace("""
             {"server":"asia","items":{
-              "T5_MOUNT_ARMORED_HORSE":{"p":[["Fort Sterling",1,109981,{{Ago(300)}},0,0],["Lymhurst",1,118000,{{Ago(75)}},0,0],["Black Market",1,0,0,104500,{{Ago(50)}}]],"u":{"Lymhurst":[112000,104000,121000,6]}},
-              "T5_FARM_HORSE_GROWN":{"p":[["Lymhurst",1,42000,{{Ago(130)}},0,0]],"u":{},"r":[92632,32625]},
-              "T5_CLOTH":{"p":[["Lymhurst",1,1092,{{Ago(22)}},0,0],["Thetford",1,1130,{{Ago(400)}},0,0]],"u":{"Lymhurst":[1210,1080,1400,9000]}},
-              "T5_METALBAR":{"p":[["Thetford",1,1091,{{Ago(900)}},0,0]],"u":{}}}}
-            """)!);
+              "T5_MOUNT_ARMORED_HORSE":{"p":[["Fort Sterling",1,109981,AGO(300),0,0],["Lymhurst",1,118000,AGO(75),0,0],["Black Market",1,0,0,104500,AGO(50)]],"u":{"Lymhurst":[112000,104000,121000,6]}},
+              "T5_FARM_HORSE_GROWN":{"p":[["Lymhurst",1,42000,AGO(130),0,0]],"u":{},"r":[92632,32625]},
+              "T5_CLOTH":{"p":[["Lymhurst",1,1092,AGO(22),0,0],["Thetford",1,1130,AGO(400),0,0]],"u":{"Lymhurst":[1210,1080,1400,9000]}},
+              "T5_METALBAR":{"p":[["Thetford",1,1091,AGO(900),0,0]],"u":{}}}}
+            """, @"AGO\((\d+)\)", m => Ago(double.Parse(m.Groups[1].Value)).ToString()))!);
         AlbionHubModule.Looks = new SeenPrices();
         AlbionHubModule.Settings.AnimalCost = string.Empty;
         AlbionHubModule.Looks.Add([new JsonObject { ["item"] = "T5_METALBAR", ["q"] = 1, ["city"] = "Lymhurst", ["side"] = "offer", ["price"] = 1160L, ["amount"] = 999L, ["at"] = Ago(3) }], PriceServer.Current);

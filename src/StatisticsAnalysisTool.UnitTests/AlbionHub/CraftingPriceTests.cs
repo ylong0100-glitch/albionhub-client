@@ -102,8 +102,8 @@ public class CraftingPriceTests
     [Test]
     public void TheSitesAnswerIsRead()
     {
-        var at = Ms(Now.AddMinutes(-20));
-        var body = JsonNode.Parse($$"""{"server":"asia","items":{"T5_METALBAR":{"p":[["Lymhurst",1,1160,{{at}},1090,0,1300,{{at}},900,0]],"u":{"Lymhurst":[1100,1000,1200,5000]}},"T5_FARM_HORSE_GROWN":{"p":[],"r":[92632,32625]}}}""");
+        const string text = """{"server":"asia","items":{"T5_METALBAR":{"p":[["Lymhurst",1,1160,AT,1090,0,1300,AT,900,0]],"u":{"Lymhurst":[1100,1000,1200,5000]}},"T5_FARM_HORSE_GROWN":{"p":[],"r":[92632,32625]}}}""";
+        var body = JsonNode.Parse(text.Replace("AT", Ms(Now.AddMinutes(-20)).ToString()));
         var answers = MarketPrices.Read(body)!;
         answers["T5_METALBAR"].Rows.Single().Should().Match<MarketResponse>(r => r.City == "Lymhurst" && r.SellPriceMin == 1160 && r.SellPriceMinDate == Now.AddMinutes(-20) && r.BuyPriceMax == 1090 && r.BuyPriceMaxDate == DateTime.MinValue && r.SellPriceMax == 1300);
         answers["T5_METALBAR"].Usual["lymhurst"].Average.Should().Be(1100m);
